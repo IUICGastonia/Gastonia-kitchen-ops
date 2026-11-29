@@ -1,0 +1,34 @@
+{
+  "rules": {
+    "kitchen": {
+      ".read": "auth != null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && (root.child('kitchen_access').child(auth.uid).val() === 'editor' || root.child('kitchen_access').child(auth.uid).val() === 'viewer')",
+      ".write": "auth != null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('kitchen_access').child(auth.uid).val() === 'editor' && newData.exists()"
+    },
+    "kitchen_access": {
+      "$uid": {
+        ".read": "auth != null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $uid"
+      }
+    },
+    "kitchen_history": {
+      ".read": "auth != null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && (root.child('kitchen_access').child(auth.uid).val() === 'editor' || root.child('kitchen_access').child(auth.uid).val() === 'viewer')",
+      "$entry": {
+        ".write": "auth != null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('kitchen_access').child(auth.uid).val() === 'editor' && !data.exists() && newData.exists()",
+        ".validate": "newData.hasChildren(['savedAt', 'reason', 'title']) && newData.child('savedAt').isNumber() && newData.child('reason').val() === 'new-week' && newData.child('title').isString() && newData.hasChild('state')"
+      }
+    },
+    "kitchen_history_index": {
+      ".read": "auth != null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && (root.child('kitchen_access').child(auth.uid).val() === 'editor' || root.child('kitchen_access').child(auth.uid).val() === 'viewer')",
+      "$entry": {
+        ".write": "auth != null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('kitchen_access').child(auth.uid).val() === 'editor' && !data.exists() && newData.exists()",
+        ".validate": "newData.hasChildren(['savedAt', 'reason', 'title']) && newData.child('savedAt').isNumber() && newData.child('reason').val() === 'new-week' && newData.child('title').isString()"
+      }
+    },
+    "kitchen_servsafe_import": {
+      ".read": "auth != null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('kitchen_access').child(auth.uid).val() === 'editor'"
+    },
+    "feast": {
+      ".read": true,
+      ".write": true
+    }
+  }
+}
