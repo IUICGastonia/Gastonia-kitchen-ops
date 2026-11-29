@@ -238,11 +238,26 @@ select.av-no{border-color:var(--red)!important;background:var(--red-bg)!importan
 .bnav-badge.ok{background:var(--green);color:#fff;}
 .bnav-badge.partial{background:var(--yellow);color:#000;}
 
+.sync-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:0 0 7px;font-size:12px;max-width:1400px;margin:0 auto;}
+button:disabled{opacity:.52;cursor:default;}
+#history-dialog{width:min(660px,calc(100% - 28px));max-height:85vh;overflow:auto;padding:16px;border:1px solid var(--border2);border-radius:10px;color:var(--white);background:var(--card);margin:auto;}
+#history-dialog::backdrop{background:rgba(0,0,0,.7);}
+#history-title{font-size:18px;}
+#history-content{margin-top:12px;}
+.history-entry{display:block;width:100%;text-align:left;margin-bottom:8px;white-space:normal;}
+
 /* ── MOBILE ── */
 @media(max-width:700px){
   nav.sidenav{display:none;}
   .bottom-nav{display:block;}
-  .header-meta{display:none;}
+  .header-inner{height:auto;display:grid;grid-template-columns:auto minmax(0,1fr);padding:8px 0;gap:8px;}
+  .header-actions{justify-self:end;flex-wrap:wrap;justify-content:flex-end;}
+  .header-actions .btn{padding:6px 7px;}
+  .header-meta{grid-row:2;grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .hf{flex-direction:column;align-items:stretch;gap:4px;min-width:0;}
+  .hf input{width:100%!important;font-size:16px;}
+  .ss-mobile{flex-wrap:wrap;}
+  .ss-mobile .ss-input{min-width:0;font-size:16px;}
   .logo-text{display:none;}
   .team-grid{grid-template-columns:1fr;}
   .stat-row{grid-template-columns:repeat(2,1fr);}
@@ -266,20 +281,27 @@ select.av-no{border-color:var(--red)!important;background:var(--red-bg)!importan
     </div>
     <div class="header-meta">
       <div class="hf">
-        <label>Sabbath Date</label>
+        <label for="hdr-date">Sabbath Date</label>
         <input id="hdr-date" type="text" placeholder="e.g. July 5, 2025" style="width:148px;" oninput="SF('hdr-date')">
       </div>
       <div class="hf">
-        <label>Weekly Menu</label>
+        <label for="hdr-menu">Weekly Menu</label>
         <input id="hdr-menu" type="text" placeholder="e.g. Chicken, Rice, Beans" style="width:220px;" oninput="SF('hdr-menu')">
       </div>
     </div>
     <div class="header-actions">
-      <span id="sync-status" style="font-size:11px;font-weight:600;color:var(--muted);padding:0 4px;">Connecting…</span>
       <button class="lock-btn" id="lock-btn" onclick="handleLockBtn()">🔒 Locked</button>
-      <button class="btn btn-gold" onclick="downloadFilled()">⬇ Save Copy</button>
-      <button class="btn btn-ghost" onclick="clearWeek()">New Week</button>
+      <button class="btn btn-gold" data-copy onclick="downloadFilled()">⬇ Save Copy</button>
+      <button class="btn btn-ghost" id="history-btn" onclick="openHistory()">History</button>
+      <button class="btn btn-ghost" data-edit onclick="clearWeek()">New Week</button>
     </div>
+  </div>
+  <div class="sync-row">
+    <span id="sync-status" role="status">Connecting to Firebase…</span>
+    <span id="draft-actions" hidden>
+      <button class="btn btn-ghost btn-sm" id="draft-retry" onclick="retryDraft()">Retry save</button>
+      <button class="btn btn-ghost btn-sm" onclick="discardDraft()">Discard draft</button>
+    </span>
   </div>
 </header>
 
@@ -307,11 +329,6 @@ select.av-no{border-color:var(--red)!important;background:var(--red-bg)!importan
 
 <!-- DASHBOARD -->
 <div class="page active" id="pg-dash">
-  <!-- Firebase warning — hidden by default -->
-  <div id="firebase-warn" style="display:none;background:rgba(224,80,80,.15);border:1px solid var(--red);border-radius:8px;padding:12px 16px;margin-bottom:14px;font-size:13px;">
-    <div style="font-weight:700;color:var(--red);margin-bottom:4px;">⚠ Firebase Not Connected</div>
-    <div style="color:var(--text);">Your database rules may have expired. Go to <b>console.firebase.google.com</b> → Realtime Database → Rules and set both <b>.read</b> and <b>.write</b> to <b>true</b>, then refresh this page.</div>
-  </div>
   <div class="flex-b">
     <div>
       <div class="pg-title arch">Master Dashboard</div>
@@ -320,7 +337,6 @@ select.av-no{border-color:var(--red)!important;background:var(--red-bg)!importan
     <div class="flex-g">
       <button class="btn btn-ghost btn-sm" onclick="go('pg-staff','nb-staff','bn-staff')">Manage Staff</button>
       <button class="btn btn-gold btn-sm" onclick="go('pg-summary','nb-summary','bn-summary')">Full Summary</button>
-      <button class="btn btn-danger btn-sm" onclick="forceResetDB()" title="Reset & reload all 42 workers">↺ Reset DB</button>
     </div>
   </div>
   <div class="stat-row">
@@ -355,10 +371,10 @@ select.av-no{border-color:var(--red)!important;background:var(--red-bg)!importan
   <div class="flex-b">
     <div>
       <div class="pg-title arch">Team Members</div>
-      <div class="pg-sub">All 42 team members loaded. Set their team and mark unavailable each week as needed.</div>
+      <div class="pg-sub">Set each member’s team and update weekly availability here.</div>
     </div>
-    <button class="btn btn-gold" onclick="addStaff()">+ Add Worker</button>
-    <button class="btn btn-ghost" onclick="importServSafeData()" title="One-time import of real ServSafe dates">📋 Import ServSafe Data</button>
+    <button class="btn btn-gold" data-edit onclick="addStaff()">+ Add Worker</button>
+    <button class="btn btn-ghost" data-edit onclick="importServSafeData()" title="One-time import of real ServSafe dates">📋 Import ServSafe Data</button>
   </div>
   <div class="card">
     <div class="flex-b" style="margin-bottom:8px;">
@@ -414,7 +430,7 @@ select.av-no{border-color:var(--red)!important;background:var(--red-bg)!importan
       <div class="pg-title arch">🍗 Hot Foods Team</div>
       <div class="pg-sub">One card per meal. Add stations as needed.</div>
     </div>
-    <button class="btn btn-gold" onclick="addMealStation()">+ Add Meal</button>
+    <button class="btn btn-gold" data-edit onclick="addMealStation()">+ Add Meal</button>
   </div>
   <div id="team-hot"></div>
 </div>
@@ -447,7 +463,7 @@ select.av-no{border-color:var(--red)!important;background:var(--red-bg)!importan
       <div class="pg-title arch">Master Summary</div>
       <div class="pg-sub">Complete picture — all teams, all team members.</div>
     </div>
-    <button class="btn btn-gold" onclick="downloadFilled()">⬇ Save Copy</button>
+    <button class="btn btn-gold" data-copy onclick="downloadFilled()">⬇ Save Copy</button>
   </div>
   <div class="stat-row">
     <div class="stat"><div class="stat-val" id="ss-total">0</div><div class="stat-lbl">Total Members</div></div>
@@ -536,64 +552,31 @@ select.av-no{border-color:var(--red)!important;background:var(--red-bg)!importan
   </div>
 </div>
 
+<dialog id="history-dialog" aria-labelledby="history-title">
+  <div class="flex-b">
+    <h2 id="history-title">Schedule History</h2>
+    <form method="dialog"><button class="btn btn-ghost">Close</button></form>
+  </div>
+  <button class="btn btn-ghost" id="history-back" onclick="openHistory()" hidden>Back to History</button>
+  <div id="history-content"></div>
+</dialog>
+
 <!-- LOADING OVERLAY -->
 <div id="loading-overlay" style="position:fixed;inset:0;background:#0F1A2E;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9999;">
   <div style="font-family:'Archivo',sans-serif;font-stretch:75%;font-size:18px;font-weight:800;color:#C9A227;letter-spacing:.05em;text-transform:uppercase;margin-bottom:16px;">IUIC Kitchen Ops</div>
   <div style="width:40px;height:40px;border:3px solid #2A3B5A;border-top-color:#C9A227;border-radius:50%;animation:spin 0.8s linear infinite;"></div>
   <div id="load-status" style="margin-top:16px;font-size:13px;color:#7A8BAD;">Connecting to Firebase…</div>
   <div id="load-error" style="margin-top:12px;font-size:12px;color:#E05050;max-width:300px;text-align:center;display:none;"></div>
-  <button onclick="forceShow()" style="margin-top:20px;background:#C9A227;color:#0F1A2E;border:none;border-radius:5px;padding:8px 16px;font-weight:700;font-size:12px;cursor:pointer;">Skip & Enter App</button>
+  <button onclick="forceShow()" style="margin-top:20px;background:#C9A227;color:#0F1A2E;border:none;border-radius:5px;padding:8px 16px;font-weight:700;font-size:12px;cursor:pointer;">View board</button>
   <style>@keyframes spin{to{transform:rotate(360deg);}}</style>
 </div>
 
+<script id="board-snapshot" type="application/json"></script>
 <script>
 // ══════════════════════════════════════════════════════════
 // DATA
 // ══════════════════════════════════════════════════════════
-var DEFAULT_STAFF_LIST = [
-  {name:"Lakiera (H/O Ofc Tobiel)",     team:"Hot Foods"},
-  {name:"Laura",                          team:"Cleaning"},
-  {name:"Amaiya",                         team:"Cleaning"},
-  {name:"Officer Sha'cal",               team:"Grill Team"},
-  {name:"Hadassah",                       team:"Cleaning"},
-  {name:"Akima (H/O Ofc Mishael)",       team:"General"},
-  {name:"Judea (H/O Ofc Azriel)",        team:"General"},
-  {name:"Oseia (H/O Ofc Ananias)",       team:"Cold Foods"},
-  {name:"Officer Mikhael",               team:"General"},
-  {name:"Officer Ananias",               team:"Grill Team"},
-  {name:"Lois (H/O Bro Nerias)",         team:"Cleaning"},
-  {name:"Rickel (H/O Ofc Yeremiah)",     team:"General"},
-  {name:"Ricaiah (H/O Ofc Yeremiah)",    team:"Beverage"},
-  {name:"Brother Marc",                  team:"Grill Team"},
-  {name:"Soldier Esaias",               team:"Grill Team"},
-  {name:"Atarah (H/O Ofc Mikhael)",     team:"Cold Foods"},
-  {name:"Soldier Tamir",                team:"Grill Team"},
-  {name:"Avigail (H/O Ofc Markon)",     team:"Leadership Meals"},
-  {name:"Damaris (H/O Sol Gabriel)",    team:"Cold Foods"},
-  {name:"Chana",                         team:"Hot Foods"},
-  {name:"Elisheeva (H/O Soldier Onias)",team:"Cleaning"},
-  {name:"Makayla",                       team:"Hot Foods"},
-  {name:"Ayah",                          team:"Hot Foods"},
-  {name:"Aliyah",                        team:"Bread"},
-  {name:"Tehilla (H/O Ofc Asa)",        team:"Bread"},
-  {name:"Niyaah",                        team:"Beverage"},
-  {name:"Ja'el (H/O Captain Nashon)",   team:"Bread"},
-  {name:"Esther",                        team:"Beverage"},
-  {name:"Zuri (H/O Ofc O'shea)",        team:"Cold Foods"},
-  {name:"Malyah",                        team:"General"},
-  {name:"Yahyana",                       team:"General"},
-  {name:"Yasmin (H/O Bishop Yawasap)",  team:"Leadership Meals"},
-  {name:"Emzara (H/O Ofc Isaiah)",      team:"Cold Foods"},
-  {name:"Febe (D/O Bro Isaac)",         team:"Bread"},
-  {name:"Brother Azziah",               team:"Grill Team"},
-  {name:"Lily",                          team:"Hot Foods"},
-  {name:"Judea (H/O Ofc Yechiel)",      team:"Bread"},
-  {name:"Zehavya (H/O Brother James Judah)", team:"General"},
-  {name:"Moriah (H/O Ofc Yechiel)",     team:"Hot Foods"},
-  {name:"Brother David",                team:"Grill Team"},
-  {name:"Sister Ahrayel",               team:"Cleaning"},
-  {name:"Sister Chayill",               team:"Cleaning"}
-];
+
 
 var TEAM_OPTS = ['Bread','Cold Foods','Hot Foods','Beverage','Leadership Meals','Cleaning','Grill Team','General'];
 
@@ -776,41 +759,302 @@ var S = {
 // ══════════════════════════════════════════════════════════
 // FIREBASE REST API — no SDK, works everywhere
 // ══════════════════════════════════════════════════════════
-var FB_URL='https://iuic-gastonia-kitchen-default-rtdb.firebaseio.com/kitchen';
-var _saveTimer=null;
-var _sseSource=null;
+var FB_ROOT='https://iuic-gastonia-kitchen-default-rtdb.firebaseio.com';
+var BOARD_URL=FB_ROOT+'/kitchen.json';
+var HISTORY_URL=FB_ROOT+'/kitchen_history';
+var HISTORY_INDEX=FB_ROOT+'/kitchen_history_index.json';
+var DRAFT_KEY='iuic-kitchen-weekly-draft-v1';
+var LISTS=['staff','meals','tasks'];
+var MAPS=['assign','done','notes','chk','fields','extras','stationNames'];
+var serverState=null, editBase=null, saveTimer=null, readRequest=null, readEpoch=0;
+var streamHealthy=false, readTimer=null, refreshDeferred=false;
+var busy='', syncError='', blocked='', connected=false, draftStored=true, retryOnPoll=true;
 
-function uid(){return 's'+Math.random().toString(36).slice(2,9);}
+function uid(){
+  return 's'+(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));
+}
+function copy(value){return JSON.parse(JSON.stringify(value));}
+function isMap(value){return !!value&&typeof value==='object'&&!Array.isArray(value);}
+function rows(value){
+  return value&&typeof value==='object'?Object.values(value).filter(isMap):[];
+}
+function boardState(raw){
+  raw=raw||{};
+  var state={weekId:raw.weekId||''};
+  LISTS.forEach(function(key){state[key]=rows(raw[key]);});
+  MAPS.forEach(function(key){state[key]=isMap(raw[key])?raw[key]:{};});
+  state.extras=Object.fromEntries(Object.entries(state.extras).map(function(entry){
+    return [entry[0],rows(entry[1])];
+  }).filter(function(entry){return entry[1].length;}));
+  return state;
+}
+function equal(a,b){
+  if(a===b)return true;
+  if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false;
+  var keys=Object.keys(a);
+  return keys.length===Object.keys(b).length&&keys.every(function(key){
+    return Object.hasOwn(b,key)&&equal(a[key],b[key]);
+  });
+}
+function idRows(value){
+  return Array.isArray(value)&&value.every(function(row){return isMap(row)&&typeof row.id==='string';});
+}
+function mergeChanges(base,mine,latest,conflicts,path,keepMine){
+  if(equal(base,mine)||equal(mine,latest))return latest;
+  if(equal(base,latest))return mine;
 
-function save(){
-  if(!_pinUnlocked){
-    toast('🔒 Enter PIN to make changes');
-    openPinModal();
-    return;
+  if((base===undefined||isMap(base))&&isMap(mine)&&isMap(latest)){
+    base=base||{};
+    var keys=new Set(Object.keys(latest).concat(Object.keys(mine),Object.keys(base)));
+    var result=Object.create(null);
+    keys.forEach(function(key){
+      var value=mergeChanges(base[key],mine[key],latest[key],conflicts,path.concat(key),keepMine);
+      if(value!==undefined)result[key]=value;
+    });
+    return result;
   }
-  resetAutoLock();
-  clearTimeout(_saveTimer);
-  _saveTimer=setTimeout(function(){
-    fetch(FB_URL+'.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(S)})
-      .catch(function(e){console.warn('Save error:',e);showStatus('⚠ Save failed','red');});
-  },700);
+
+  // Match roster, task, meal, and extra-position rows by ID. Firebase's array
+  // indices change when another coordinator adds or removes a row.
+  if((base===undefined||idRows(base))&&(mine===undefined||idRows(mine))&&(latest===undefined||idRows(latest))){
+    function byId(list){return Object.assign(Object.create(null),Object.fromEntries((list||[]).map(function(row){return [row.id,row];})));}
+    return Object.values(mergeChanges(byId(base),byId(mine),byId(latest),conflicts,path,keepMine));
+  }
+
+  if(!keepMine)conflicts.push(path.join('/'));
+  return mine;
+}
+function pendingEdits(){return !!editBase&&!equal(editBase,S);}
+function persistDraft(){
+  try{
+    if(pendingEdits())sessionStorage.setItem(DRAFT_KEY,JSON.stringify({base:editBase,state:S}));
+    else sessionStorage.removeItem(DRAFT_KEY);
+    draftStored=true;
+  }catch(e){draftStored=false;}
+}
+function restoreDraft(){
+  try{
+    var draft=JSON.parse(sessionStorage.getItem(DRAFT_KEY));
+    if(draft&&draft.base&&draft.state){
+      editBase=boardState(draft.base);
+      S=boardState(draft.state);
+    }
+  }catch(e){draftStored=false;}
 }
 
-function load(){return false;}
+function status(){
+  var el=document.getElementById('sync-status');
+  var dirty=pendingEdits();
+  var message=busy||blocked||syncError||
+    (dirty?(_pinUnlocked?'Changes pending…':'Changes pending · unlock to sync'):
+      connected?(streamHealthy?'Live · saved on server':'Connected · checking for updates'):
+      serverState?'Offline · showing last server copy':'Connecting to Firebase…');
+  if(dirty&&!draftStored)message+=' · Keep this tab open';
+  if(el.textContent!==message)el.textContent=message;
+  el.style.color=blocked||syncError?'var(--yellow)':connected&&!dirty&&!busy?'var(--green)':'var(--text)';
+  var actions=document.getElementById('draft-actions');
+  actions.hidden=!dirty||!!busy||!(blocked||syncError||!_pinUnlocked);
+  document.getElementById('draft-retry').hidden=blocked===OLD_WEEK;
+  document.getElementById('draft-retry').textContent=blocked?'Keep my edits':'Retry save';
+}
 
-function applyRemote(remote){
-  if(!remote) return false;
-  S.staff=Array.isArray(remote.staff)?remote.staff:(remote.staff?Object.values(remote.staff):[]);
-  S.assign=remote.assign||{};
-  S.meals=Array.isArray(remote.meals)?remote.meals:(remote.meals?Object.values(remote.meals):[]);
-  S.tasks=Array.isArray(remote.tasks)?remote.tasks:(remote.tasks?Object.values(remote.tasks):[]);
-  S.done=remote.done||{};
-  S.notes=remote.notes||{};
-  S.chk=remote.chk||{};
-  S.fields=remote.fields||{};
-  S.extras=remote.extras||{};
-  S.stationNames=remote.stationNames||{};
-  return true;
+async function dbRequest(url,options){
+  var controller=new AbortController();
+  var timer=setTimeout(function(){controller.abort();},10000);
+  try{
+    var response=await fetch(url,Object.assign({cache:'no-store',signal:controller.signal},options));
+    if(!response.ok){
+      var error=new Error('HTTP '+response.status);
+      error.status=response.status;
+      throw error;
+    }
+    return {data:await response.json(),etag:response.headers.get('ETag')};
+  }finally{clearTimeout(timer);}
+}
+async function readBoard(revision){
+  var snapshot=await dbRequest(BOARD_URL,revision?{headers:{'X-Firebase-ETag':'true'}}:undefined);
+  if(!snapshot.data||!isMap(snapshot.data))throw new Error('No server board');
+  return snapshot;
+}
+function jsonWrite(method,value,headers){
+  return {method:method,headers:Object.assign({'Content-Type':'application/json'},headers),body:JSON.stringify(value)};
+}
+function conditionalSave(snapshot,state){
+  if(!snapshot.etag)throw new Error('Firebase did not provide a revision');
+  return dbRequest(BOARD_URL,jsonWrite('PUT',Object.assign({},snapshot.data,state),{'if-match':snapshot.etag}));
+}
+
+function hasFocusedEditor(){
+  return document.activeElement&&document.activeElement.matches('input, textarea, select');
+}
+function adoptServerState(){
+  if(!serverState||busy||pendingEdits()||hasFocusedEditor())return;
+  if(!equal(S,serverState)||!editBase){
+    S=copy(serverState);
+    editBase=copy(serverState);
+    reRenderActive();
+  }else if(refreshDeferred)reRenderActive();
+  refreshDeferred=false;
+}
+function readBoardInBackground(){
+  if(readRequest||busy||document.hidden)return readRequest;
+  var epoch=readEpoch;
+  readRequest=readBoard().then(function(snapshot){
+    if(epoch!==readEpoch||busy)return;
+    serverState=boardState(snapshot.data);
+    connected=true;
+    if(!pendingEdits())syncError='';
+    adoptServerState();
+    if(pendingEdits()&&_pinUnlocked&&!blocked&&retryOnPoll&&!saveTimer)queueSave();
+  }).catch(function(error){
+    if(epoch!==readEpoch||busy)return;
+    connected=false;
+    if(!pendingEdits()){
+      syncError=error.status===401||error.status===403?'Firebase denied access':
+        error.message==='No server board'?'No schedule found on Firebase':'Connection lost';
+    }
+  }).finally(function(){
+    readRequest=null;
+    forceShow();
+    setEditingState();
+    status();
+  });
+  return readRequest;
+}
+function scheduleRead(){
+  if(readTimer)return;
+  readTimer=setTimeout(function(){
+    readTimer=null;
+    if(readRequest)readRequest.finally(readBoardInBackground);
+    else readBoardInBackground();
+  },150);
+}
+function startLiveSync(){
+  readBoardInBackground();
+  if(typeof EventSource==='function'){
+    var stream=new EventSource(BOARD_URL);
+    // Read the latest server snapshot after a Firebase event regardless of the
+    // path it modified. This also handles child updates from other clients.
+    stream.addEventListener('put',function(){streamHealthy=true;scheduleRead();});
+    stream.addEventListener('patch',function(){streamHealthy=true;scheduleRead();});
+    function streamLost(){streamHealthy=false;status();scheduleRead();}
+    stream.addEventListener('cancel',streamLost);
+    stream.addEventListener('auth_revoked',streamLost);
+    stream.onerror=streamLost;
+  }
+  setInterval(readBoardInBackground,8000);
+  window.addEventListener('online',function(){retryOnPoll=true;readBoardInBackground();});
+  window.addEventListener('offline',function(){connected=false;streamHealthy=false;status();});
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)readBoardInBackground();});
+  document.addEventListener('focusout',function(){setTimeout(adoptServerState,0);});
+  window.addEventListener('beforeunload',function(event){
+    if(pendingEdits()||busy){event.preventDefault();event.returnValue='';}
+  });
+}
+function forceShow(){document.getElementById('loading-overlay').style.display='none';}
+function queueSave(){
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(function(){saveTimer=null;flushSave();},500);
+}
+function save(){
+  if(!canEdit()){
+    if(editBase&&!busy&&!pendingEdits())S=copy(editBase);
+    reRenderActive();
+    return;
+  }
+  persistDraft();
+  resetAutoLock();
+  if(!pendingEdits()){
+    blocked='';
+    syncError='';
+    adoptServerState();
+  }else if(!blocked)queueSave();
+  status();
+}
+var OLD_WEEK='A new week started on another device · previous week edits are still in this tab';
+async function flushSave(keepMine){
+  clearTimeout(saveTimer);saveTimer=null;
+  if(!pendingEdits())return true;
+  if(busy||!canEdit()||(blocked&&!keepMine)||blocked===OLD_WEEK)return false;
+  busy='Saving to Firebase…';
+  syncError='';
+  var mine=copy(S);
+  status();
+  try{
+    for(var attempt=0;attempt<3;attempt++){
+      var snapshot=await readBoard(true);
+      var latest=boardState(snapshot.data);
+      if(latest.weekId!==editBase.weekId){
+        blocked=OLD_WEEK;
+        return false;
+      }
+      var conflicts=[];
+      var merged=mergeChanges(editBase,mine,latest,conflicts,[],keepMine);
+      if(conflicts.length){
+        blocked='Another device changed '+(conflicts.length===1?'the same field':conflicts.length+' of the same fields')+' · choose which changes to keep';
+        return false;
+      }
+      merged=copy(merged);
+      removeMissingWorkers(merged,latest.staff.concat(editBase.staff));
+      try{
+        var saved=equal(merged,latest)?{data:snapshot.data}:await conditionalSave(snapshot,merged);
+        readEpoch++;
+        serverState=boardState(saved.data);
+        if(equal(S,mine)){
+          S=copy(serverState);
+          editBase=copy(serverState);
+        }else{
+          // Edits typed while the request was open retain the baseline the
+          // coordinator saw. The next save merges them against the server again.
+          editBase=mine;
+        }
+        connected=true;
+        retryOnPoll=true;
+        blocked='';
+        persistDraft();
+        if(hasFocusedEditor())refreshDeferred=true;
+        else reRenderActive();
+        if(pendingEdits()&&_pinUnlocked)queueSave();
+        return !pendingEdits();
+      }catch(error){
+        if(error.status!==412)throw error;
+      }
+    }
+    syncError='Board is busy · changes are still pending';
+    return false;
+  }catch(error){
+    retryOnPoll=!error.status||error.status>=500;
+    syncError=error.status===401||error.status===403?'Firebase rejected the save · changes still pending':
+      'Save failed · changes still pending';
+    return false;
+  }finally{
+    busy='';
+    setEditingState();
+    status();
+  }
+}
+function retryDraft(){
+  if(!_pinUnlocked){openPinModal();return;}
+  flushSave(!!blocked);
+}
+async function discardDraft(){
+  if(!pendingEdits()||busy||!confirm('Discard the changes pending in this tab and reload the server copy?'))return;
+  changingBoard=true;
+  busy='Reloading the server copy…';
+  setEditingState();
+  status();
+  try{
+    var snapshot=await readBoard();
+    readEpoch++;
+    serverState=boardState(snapshot.data);
+    S=copy(serverState);
+    editBase=copy(serverState);
+    connected=true;
+    blocked=syncError='';
+    persistDraft();
+    reRenderActive();
+  }catch(e){toast('Could not reload the server copy. Your pending changes are still here.');}
+  finally{changingBoard=false;busy='';setEditingState();status();}
 }
 
 function reRenderActive(){
@@ -828,125 +1072,9 @@ function reRenderActive(){
     else if(id==='pg-clean')renderTeam('clean');
     else if(id==='pg-grill')renderTeam('grill');
     else if(id==='pg-summary')renderSummary();
+    else if(id==='pg-presab')renderTasks();
   }
-}
-
-function showStatus(msg,color){
-  var el=document.getElementById('sync-status');
-  if(!el)return;
-  el.textContent=msg;
-  el.style.color=color==='red'?'var(--red)':color==='green'?'var(--green)':'var(--muted)';
-}
-
-function forceShow(){
-  var ov=document.getElementById('loading-overlay');
-  if(ov)ov.style.display='none';
-  try{reRenderActive();}catch(e){}
-  showStatus('⚠ Manual override','red');
-}
-
-function setLoadStatus(msg, isError){
-  var el=document.getElementById('load-status');
-  if(el)el.textContent=msg;
-  if(isError){
-    var er=document.getElementById('load-error');
-    if(er){er.textContent=msg;er.style.display='block';}
-  }
-}
-
-function startLiveSync(){
-  setLoadStatus('Connecting to Firebase…');
-  var _loadTimeout=setTimeout(function(){
-    var ov=document.getElementById('loading-overlay');
-    if(ov&&ov.style.display!=='none'){
-      ov.style.display='none';
-      try{reRenderActive();}catch(e){console.warn('Render error:',e);}
-      showStatus('⚠ Timeout','red');
-    }
-  },10000);
-
-  setLoadStatus('Fetching data…');
-  fetch(FB_URL+'.json')
-    .then(function(r){
-      setLoadStatus('Response received: HTTP '+r.status);
-      if(!r.ok)throw new Error('HTTP '+r.status);
-      return r.json();
-    })
-    .then(function(remote){
-      clearTimeout(_loadTimeout);
-      setLoadStatus('Data loaded — rendering…');
-      try{
-        if(!remote){
-          setLoadStatus('Empty DB — seeding 42 team members…');
-          S.staff=DEFAULT_STAFF_LIST.map(function(s){return{id:uid(),name:s.name,team:s.team,avail:'yes'};});
-          S.tasks=DEFAULT_TASKS.map(function(t){return{id:uid(),name:t.name,worker:'',time:t.time,done:false};});
-          autoImportServSafeIfNeeded();
-          fetch(FB_URL+'.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(S)});
-        } else {
-          applyRemote(remote);
-          autoImportServSafeIfNeeded();
-        }
-        reRenderActive();
-        if(!_pinUnlocked) setTimeout(disableEditing,150);
-      }catch(e){
-        console.warn('Render error:',e);
-        setLoadStatus('Render error: '+e.message, true);
-      }
-      var ov=document.getElementById('loading-overlay');
-      if(ov)ov.style.display='none';
-      showStatus('🟢 Live','green');
-      startSSE();
-    })
-    .catch(function(e){
-      clearTimeout(_loadTimeout);
-      console.warn('Load failed:',e);
-      setLoadStatus('Error: '+e.message, true);
-      try{reRenderActive();}catch(x){}
-      var ov=document.getElementById('loading-overlay');
-      if(ov)ov.style.display='none';
-      showStatus('⚠ Error','red');
-    });
-}
-
-function startSSE(){
-  try{
-    if(_sseSource)_sseSource.close();
-    _sseSource=new EventSource(FB_URL+'.json?timeout=55000&ns=iuic-gastonia-kitchen-default-rtdb&accept=text/event-stream');
-    _sseSource.addEventListener('put',function(e){
-      try{
-        var payload=JSON.parse(e.data);
-        if(payload.path==='/'&&payload.data){
-          applyRemote(payload.data);
-          reRenderActive();
-          showStatus('🟢 Live','green');
-        }
-      }catch(x){}
-    });
-    _sseSource.onerror=function(){
-      showStatus('🟡 Reconnecting…','yellow');
-      // SSE auto-reconnects; poll as fallback every 8s
-      setTimeout(pollFallback,8000);
-    };
-  }catch(e){
-    // SSE not supported — fall back to polling
-    setInterval(pollFallback,8000);
-  }
-}
-
-var _lastPollData='';
-function pollFallback(){
-  fetch(FB_URL+'.json')
-    .then(function(r){return r.json();})
-    .then(function(remote){
-      var str=JSON.stringify(remote);
-      if(str!==_lastPollData){
-        _lastPollData=str;
-        applyRemote(remote);
-        reRenderActive();
-      }
-      showStatus('🟢 Live','green');
-    })
-    .catch(function(){showStatus('⚠ Connection lost','red');});
+  setEditingState();
 }
 
 // ══════════════════════════════════════════════════════════
@@ -973,7 +1101,7 @@ function go(pageId, btnId, bnId){
   if(pageId==='pg-lead') renderTeam('lead');
   if(pageId==='pg-clean') renderTeam('clean');
   if(pageId==='pg-grill') renderTeam('grill');
-  if(!_pinUnlocked) setTimeout(disableEditing,100);
+  setEditingState();
 }
 
 // ══════════════════════════════════════════════════════════
@@ -988,7 +1116,7 @@ function loadFields(){
   ['hdr-date','hdr-menu','cmd-head','cmd-2ic','cmd-kl'].forEach(function(id){
     var v=S.fields[id];
     var el=document.getElementById(id);
-    if(el&&v!==undefined) el.value=v;
+    if(el&&document.activeElement!==el)el.value=v===undefined?'':v;
   });
 }
 
@@ -1025,13 +1153,13 @@ function workerStats(){
 // SERVSAFE CERTIFICATION TRACKING
 // ══════════════════════════════════════════════════════════
 function parseLocalDate(str){
-  if(!str) return null;
-  var parts=String(str).split('-');
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(str||''))return null;
+  var parts=str.split('-');
   if(parts.length!==3) return null;
   var y=parseInt(parts[0],10),m=parseInt(parts[1],10),d=parseInt(parts[2],10);
   if(!y||!m||!d) return null;
   var dt=new Date(y,m-1,d);
-  if(isNaN(dt.getTime())) return null;
+  if(dt.getFullYear()!==y||dt.getMonth()!==m-1||dt.getDate()!==d) return null;
   return dt;
 }
 function todayLocal(){
@@ -1084,63 +1212,21 @@ function ssNamesMatch(a,b){
   return false;
 }
 
-// ── Automatic one-time import: runs silently once on load if no one has a ServSafe date yet.
-// Never overwrites existing dates (manually entered or previously imported).
-function autoImportServSafeIfNeeded(){
-  if(!S.staff||!S.staff.length) return false;
-  var anyHasDate=S.staff.some(function(s){return !!s.ssExpiry;});
-  if(anyHasDate) return false;
-  var matched=[];
-  var unmatched=[];
-  SERVSAFE_IMPORT_DATA.forEach(function(rec){
-    var hit=S.staff.find(function(s){return ssNamesMatch(s.name,rec.name);});
-    if(hit) matched.push({staff:hit,rec:rec});
-    else unmatched.push(rec.name);
-  });
-  if(!matched.length) return false;
-  matched.forEach(function(m){ m.staff.ssExpiry=m.rec.expiry; });
-  fetch(FB_URL+'.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(S)})
-    .catch(function(e){console.warn('ServSafe auto-import save error:',e);});
-  setTimeout(function(){
-    toast('✅ ServSafe dates loaded for '+matched.length+' members');
-  },500);
-  if(unmatched.length){
-    setTimeout(function(){
-      alert('ServSafe import: these '+unmatched.length+' name(s) from the spreadsheet did not match anyone in Team Members — check spelling or add them as new workers:\n\n— '+unmatched.join('\n— '));
-    },1100);
-  }
-  return true;
-}
-
-// ── One-time bulk import of real ServSafe expiration dates from Michael's spreadsheet ──
 function importServSafeData(){
-  if(!_pinUnlocked){
-    toast('🔒 Enter PIN to make changes');
-    openPinModal();
-    return;
-  }
-  var matched=[];
-  var unmatched=[];
-  SERVSAFE_IMPORT_DATA.forEach(function(rec){
-    var hit=S.staff.find(function(s){return ssNamesMatch(s.name,rec.name);});
-    if(hit) matched.push({staff:hit,rec:rec});
-    else unmatched.push(rec.name);
+  if(!canEdit())return;
+  var fill=[], unmatched=[];
+  SERVSAFE_IMPORT_DATA.forEach(function(record){
+    var matches=S.staff.filter(function(member){return ssNamesMatch(member.name,record.name);});
+    if(matches.length!==1)unmatched.push(record.name);
+    else if(!matches[0].ssExpiry)fill.push({member:matches[0],date:record.expiry});
   });
-  var msg='Import ServSafe dates for '+matched.length+' matched team member'+(matched.length!==1?'s':'')+'?\n\nThis will set/overwrite their ServSafe expiration date.';
-  if(unmatched.length){
-    msg+='\n\n⚠ '+unmatched.length+' name'+(unmatched.length!==1?'s':'')+' from the spreadsheet could NOT be matched to a current team member and will be skipped:\n— '+unmatched.join('\n— ');
-  }
-  if(!confirm(msg)) return;
-  matched.forEach(function(m){ m.staff.ssExpiry=m.rec.expiry; });
+  var skipped=unmatched.length?'\n\nSkipped unmatched or ambiguous names:\n'+unmatched.join('\n'):'';
+  if(!fill.length){alert('There are no blank ServSafe dates to fill from this list.'+skipped);return;}
+  if(!confirm('Fill '+fill.length+' blank ServSafe dates from the saved list?'+skipped))return;
+  fill.forEach(function(item){item.member.ssExpiry=item.date;});
   save();
   renderStaffTable();
   renderDash();
-  toast('✅ ServSafe dates imported for '+matched.length+' member'+(matched.length!==1?'s':''));
-  if(unmatched.length){
-    setTimeout(function(){
-      alert('These spreadsheet names did not match anyone currently in the Team Members list — check spelling or add them as new workers if needed:\n\n— '+unmatched.join('\n— '));
-    },300);
-  }
 }
 
 function openPositions(){
@@ -1179,16 +1265,16 @@ function renderStaffTable(){
                 '<option value="no"'+(s.avail==='no'?' selected':'')+'>🔴 Unavailable</option>';
     // ServSafe
     var ss=ssInfo(s);
-    var ssDateVal=s.ssExpiry||'';
+    var ssDateVal=ss.exp;
     var ssMobileLbl=ss.exp?('Expires '+formatDateDisplay(ss.exp)):'ServSafe';
     tr.innerHTML=
       '<td><span class="dot '+dot+'"></span></td>'+
-      '<td><input type="text" value="'+esc(s.name)+'" placeholder="Name" data-sid="'+s.id+'" data-field="name" onblur="updateStaff(this)">'+
-        '<div class="ss-mobile"><span class="dot '+ss.status+'"></span><span class="ss-mobile-lbl">'+ssMobileLbl+':</span><span class="ss-mobile-status" style="color:'+ssColorVar(ss.status)+';">'+ss.label+'</span></div>'+
+      '<td><input type="text" value="'+esc(s.name)+'" placeholder="Name" data-sid="'+s.id+'" data-field="name" oninput="updateStaff(this)">'+
+        '<div class="ss-mobile"><span class="dot '+ss.status+'"></span><span class="ss-mobile-lbl">'+ssMobileLbl+':</span><span class="ss-mobile-status" style="color:'+ssColorVar(ss.status)+';">'+ss.label+'</span><input type="date" aria-label="ServSafe expiration" class="ss-input" value="'+ssDateVal+'" data-sid="'+s.id+'" data-field="ssExpiry" onchange="updateStaff(this)"></div>'+
       '</td>'+
       '<td><select data-sid="'+s.id+'" data-field="team" onchange="updateStaff(this)">'+teamOpts+'</select></td>'+
       '<td><select data-sid="'+s.id+'" data-field="avail" onchange="updateStaff(this)" class="'+(s.avail==='no'?'av-no':'av-yes')+'">'+avOpts+'</select></td>'+
-      '<td class="ss-desktop-cell"><input type="date" class="ss-input" value="'+ssDateVal+'" data-sid="'+s.id+'" data-field="ssExpiry" onchange="updateStaff(this)"></td>'+
+      '<td class="ss-desktop-cell"><input type="date" aria-label="ServSafe expiration" class="ss-input" value="'+ssDateVal+'" data-sid="'+s.id+'" data-field="ssExpiry" onchange="updateStaff(this)"></td>'+
       '<td class="ss-desktop-cell"><div class="ss-status" style="color:'+ssColorVar(ss.status)+';"><span class="dot '+ss.status+'"></span>'+ss.label+'</div></td>'+
       '<td><button class="rm-btn" onclick="removeStaff(\''+s.id+'\')">✕</button></td>';
     tbody.appendChild(tr);
@@ -1239,9 +1325,9 @@ function addStaff(){
 
 function removeStaff(id){
   if(!confirm('Remove this worker?'))return;
-  S.staff=S.staff.filter(function(s){return s.id!==id;});
-  Object.keys(S.assign).forEach(function(k){if(S.assign[k]===id)delete S.assign[k];});
-  S.meals.forEach(function(m){if(m.assign)Object.keys(m.assign).forEach(function(k){if(m.assign[k]===id)delete m.assign[k];});});
+  var previousStaff=S.staff;
+  S.staff=previousStaff.filter(function(s){return s.id!==id;});
+  removeMissingWorkers(S,previousStaff);
   save();
   renderStaffTable();
   renderDash();
@@ -1330,7 +1416,7 @@ function renderTeam(tk){
   // Notes card
   var c1=document.createElement('div');c1.className='card';
   c1.innerHTML='<div class="card-title">Coordinator Notes</div>'+
-    '<textarea class="notes-ta" placeholder="Reminders, special instructions…" onchange="S.notes[\''+tk+'\']=this.value;save()">'+esc(notes)+'</textarea>';
+    '<textarea class="notes-ta" placeholder="Reminders, special instructions…" oninput="S.notes[\''+tk+'\']=this.value;save()">'+esc(notes)+'</textarea>';
   el.appendChild(c1);
 
   // Assignments card
@@ -1431,7 +1517,7 @@ function renderHot(){
   // Notes
   var c1=document.createElement('div');c1.className='card';
   c1.innerHTML='<div class="card-title">Coordinator Notes</div>'+
-    '<textarea class="notes-ta" placeholder="Hot foods reminders, special instructions…" onchange="S.notes.hot=this.value;save()">'+esc(S.notes.hot||'')+'</textarea>';
+    '<textarea class="notes-ta" placeholder="Hot foods reminders, special instructions…" oninput="S.notes.hot=this.value;save()">'+esc(S.notes.hot||'')+'</textarea>';
   el.appendChild(c1);
 
   // Coordinator
@@ -1457,13 +1543,13 @@ function renderHot(){
           '<div>'+
             '<div style="font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:4px;">Dish / Item Being Served</div>'+
             '<input type="text" value="'+esc(dishName)+'" placeholder="Type dish here" '+
-            'onblur="setStationName(\''+station.key+'\',this.value)" '+
+            'oninput="setStationName(\''+station.key+'\',this.value)" '+
             'style="background:var(--bg3);border:1px solid var(--border);border-radius:5px;color:var(--gold2);font-family:\'Inter\',sans-serif;font-weight:600;font-size:13px;padding:7px 10px;width:100%;">'+
           '</div>'+
           '<div>'+
             '<div style="font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:4px;">Cook Name</div>'+
             '<input type="text" value="'+esc(cookName)+'" placeholder="Who is cooking?" '+
-            'onblur="setStationName(\''+station.key+'-cook\',this.value)" '+
+            'oninput="setStationName(\''+station.key+'-cook\',this.value)" '+
             'style="background:var(--bg3);border:1px solid var(--border);border-radius:5px;color:var(--white);font-family:\'Inter\',sans-serif;font-weight:600;font-size:13px;padding:7px 10px;width:100%;">'+
           '</div>'+
         '</div>'
@@ -1519,7 +1605,7 @@ function renderExtras(tk, parentEl){
   var card=document.createElement('div');card.className='card';
   var h='<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">'+
     '<div class="card-title" style="margin-bottom:0;">Additional Positions</div>'+
-    '<button class="btn btn-gold btn-sm" onclick="addExtra(\''+tk+'\')">+ Add Position</button>'+
+    '<button class="btn btn-gold btn-sm" data-edit onclick="addExtra(\''+tk+'\')">+ Add Position</button>'+
   '</div>';
   if(!extras.length){
     h+='<div style="color:var(--muted);font-size:12px;padding:6px 0;">No additional positions. Tap "+ Add Position" to create one.</div>';
@@ -1585,8 +1671,7 @@ function setExtraAsgn(tk,exId,staffId,sel){
 function setStationName(stationKey, val){
   S.stationNames[stationKey]=val;
   save();
-  // Update card title live
-  renderHot();
+
 }
 
 function setAsgnHotCoord(staffId,sel){
@@ -1643,7 +1728,7 @@ function renderTasks(){
   if(!S.tasks.length){
     var em=document.createElement('div');
     em.style.cssText='text-align:center;padding:20px;color:var(--muted);font-size:13px;';
-    em.innerHTML='No tasks yet. <button class="btn btn-ghost btn-sm" style="margin-left:8px;" onclick="loadDefaultTasks()">Load Defaults</button>';
+    em.innerHTML='No tasks yet. <button class="btn btn-ghost btn-sm" style="margin-left:8px;" data-edit onclick="loadDefaultTasks()">Load Defaults</button>';
     el.appendChild(em);return;
   }
   S.tasks.forEach(function(t){
@@ -1651,7 +1736,7 @@ function renderTasks(){
     row.className='task-row'+(t.done?' done-row':'');
     var wSel='<select onchange="updateTask(\''+t.id+'\',\'worker\',this.value)">'+buildOpts(t.worker||'')+'</select>';
     row.innerHTML='<span class="tn">'+esc(t.name)+'</span>'+wSel+
-      '<input type="text" value="'+esc(t.time||'')+'" placeholder="e.g. Friday AM" onblur="updateTask(\''+t.id+'\',\'time\',this.value)">'+
+      '<input type="text" value="'+esc(t.time||'')+'" placeholder="e.g. Friday AM" oninput="updateTask(\''+t.id+'\',\'time\',this.value)">'+
       '<input type="checkbox" class="task-chk" '+(t.done?'checked':'')+' onchange="updateTask(\''+t.id+'\',\'done\',this.checked)">';
     el.appendChild(row);
     row.querySelectorAll('select').forEach(colorSel);
@@ -1777,19 +1862,8 @@ function updateBadges(){
   }
 }
 
-// Force reset — wipes Firebase and reseeds all 42 workers
-function forceResetDB(){
-  if(!confirm('This will WIPE the database and reload all 42 team members fresh. All assignments will be lost. Continue?'))return;
-  S={staff:[],assign:{},meals:[],tasks:[],done:{},notes:{},chk:{},fields:{}};
-  S.staff=DEFAULT_STAFF_LIST.map(function(s){return{id:uid(),name:s.name,team:s.team,avail:'yes'};});
-  S.tasks=DEFAULT_TASKS.map(function(t){return{id:uid(),name:t.name,worker:'',time:t.time,done:false};});
-  fetch(FB_URL+'.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(S)})
-    .then(function(){toast('✅ Database reset — 42 team members loaded');reRenderActive();})
-    .catch(function(){toast('⚠ Reset failed — check connection');});
-}
-
 function setV(id,v){var e=document.getElementById(id);if(e)e.textContent=v;}
-function esc(s){return(s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');}
+function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');}
 
 // ══════════════════════════════════════════════════════════
 // SUMMARY
@@ -1939,41 +2013,197 @@ function renderSummary(){
 // SAVE COPY / CLEAR WEEK
 // ══════════════════════════════════════════════════════════
 function downloadFilled(){
+  if(!editBase)return;
   var dateVal=S.fields['hdr-date']||'';
   var name='iuic-kitchen-ops'+(dateVal?'-'+dateVal.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''):'');
   var clone=document.documentElement.cloneNode(true);
-  var sc=clone.ownerDocument?clone.ownerDocument.createElement('script'):document.createElement('script');
-  sc.textContent='window._SS='+JSON.stringify(S)+';';
-  clone.querySelector('head').appendChild(sc);
+  var snapshot=clone.querySelector('#board-snapshot');
+  snapshot.textContent=JSON.stringify(S).replace(/</g,'\\u003c');
   var blob=new Blob(['<!DOCTYPE html>\n'+clone.outerHTML],{type:'text/html'});
-  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name+'.html';
-  document.body.appendChild(a);a.click();
-  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},500);
+  downloadFile(blob,name+'.html');
   toast('Saved copy downloaded');
 }
-
-function nextSabbathDate(){
-  var now=new Date();
-  var day=now.getDay();
-  var daysUntilSat=day===6?7:(6-day);
-  var next=new Date(now.getTime()+daysUntilSat*24*60*60*1000);
-  var months=['January','February','March','April','May','June','July','August','September','October','November','December'];
-  return months[next.getMonth()]+' '+next.getDate()+', '+next.getFullYear();
+function downloadFile(blob,filename){
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},500);
+}
+function nextSabbathDate(previous){
+  // Advance the scheduled Saturday. Use the current Gastonia date only when
+  // setting up a board with no Sabbath date.
+  var iso=parseLocalDate(previous);
+  var displayed=/^[A-Za-z]{3,9} \d{1,2}, \d{4}$/.test(previous||'')?new Date(previous):null;
+  var date=iso||displayed;
+  var hasDate=date&&!isNaN(date.getTime());
+  if(previous&&!hasDate)throw new Error('Enter a valid Sabbath date before starting a new week.');
+  if(!hasDate){
+    var parts=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'numeric',day:'numeric'}).formatToParts(new Date());
+    var partsByType=Object.fromEntries(parts.map(function(part){return [part.type,part.value];}));
+    date=new Date(+partsByType.year,+partsByType.month-1,+partsByType.day);
+  }
+  var offset=(6-date.getDay()+7)%7||7;
+  date.setDate(date.getDate()+offset);
+  return date.toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'});
+}
+function removeMissingWorkers(state,previousStaff){
+  var ids=new Set(state.staff.map(function(member){return member.id;}));
+  var removed=new Set(previousStaff.filter(function(member){return !ids.has(member.id);}).map(function(member){return member.id;}));
+  function clear(assignments){
+    Object.keys(assignments||{}).forEach(function(key){if(removed.has(assignments[key]))delete assignments[key];});
+  }
+  clear(state.assign);
+  state.meals.forEach(function(meal){clear(meal.assign);});
+  Object.values(state.extras).forEach(function(list){
+    list.forEach(function(extra){if(removed.has(extra.assignId))extra.assignId='';});
+  });
+  state.tasks.forEach(function(task){if(removed.has(task.worker))task.worker='';});
+}
+function archiveWeek(snapshot,key){
+  var savedAt=Date.now();
+  var state=boardState(snapshot.data);
+  var entry={savedAt:savedAt,reason:'new-week',title:'Sabbath: '+(state.fields['hdr-date']||'(no date)'),sub:state.fields['hdr-menu']||''};
+  var archive={};
+  archive['kitchen_history/'+key]=Object.assign({state:snapshot.data},entry);
+  archive['kitchen_history_index/'+key]=entry;
+  // Commit the history copy and its index together before changing the live board.
+  return dbRequest(FB_ROOT+'/.json',jsonWrite('PATCH',archive));
 }
 
-function clearWeek(){
-  if(!confirm('Start a new week? Assignments, meal stations, tasks, and completion status will be cleared. Staff database is kept.'))return;
-  S.assign={};S.meals=[];S.done={};S.notes={};S.chk={};S.stationNames={};
-  var nextDate=nextSabbathDate();
-  S.fields['hdr-date']=nextDate;
-  S.fields['hdr-menu']='';
-  S.tasks=DEFAULT_TASKS.map(function(t){return{id:uid(),name:t.name,worker:'',time:t.time,done:false};});
-  var d=document.getElementById('hdr-date');if(d)d.value=nextDate;
-  var m=document.getElementById('hdr-menu');if(m)m.value='';
-  fetch(FB_URL+'.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(S)})
-    .then(function(){toast('✅ New week — Sabbath: '+nextDate);reRenderActive();})
-    .catch(function(){toast('⚠ Save failed — check connection');});
-  go('pg-dash','nb-dash','bn-dash');
+var changingBoard=false;
+async function clearWeek(){
+  if(!canEdit()||busy)return;
+  var previous=S.fields['hdr-date']||'';
+  var weekId=S.weekId||'';
+  var nextDate;
+  try{nextDate=nextSabbathDate(previous);}
+  catch(e){toast(e.message);return;}
+  if(!confirm('Start the week for '+nextDate+'? The current schedule will be saved to History. The roster and ServSafe dates will carry forward.'))return;
+  if(!await flushSave()||!canEdit())return;
+  changingBoard=true;
+  busy='Archiving the current week…';
+  setEditingState();
+  status();
+  try{
+    var snapshot=await readBoard(true);
+    var latest=boardState(snapshot.data);
+    if(latest.weekId!==weekId||(latest.fields['hdr-date']||'')!==previous){
+      throw new Error('The Sabbath date changed on another device. Review the board and try again.');
+    }
+    var key=new Date().toISOString().replace(/[:.]/g,'-')+'-'+uid();
+    await archiveWeek(snapshot,key);
+    var next=boardState({});
+    next.weekId=key;
+    next.staff=latest.staff.map(function(member){return Object.assign({},member,{avail:'yes'});});
+    next.fields=Object.assign({},latest.fields,{'hdr-date':nextDate,'hdr-menu':''});
+    next.tasks=DEFAULT_TASKS.map(function(task){return {id:uid(),name:task.name,worker:'',time:task.time,done:false};});
+    busy='Saving the new week…';
+    status();
+    var saved=await conditionalSave(snapshot,next);
+    readEpoch++;
+    serverState=boardState(saved.data);
+    S=copy(serverState);
+    editBase=copy(serverState);
+    connected=true;
+    syncError='';
+    persistDraft();
+    go('pg-dash','nb-dash','bn-dash');
+    reRenderActive();
+    toast('New week saved · '+nextDate);
+  }catch(error){
+    syncError=error.status===412?'The board changed during rollover · review it and try again':
+      error.status===401||error.status===403?'Firebase denied the rollover · check History before retrying':
+      'Rollover could not be confirmed · check the Sabbath date and History before retrying';
+    toast(error.message.indexOf('The Sabbath date changed')===0?error.message:syncError);
+  }finally{
+    changingBoard=false;
+    busy='';
+    setEditingState();
+    status();
+    readBoardInBackground();
+  }
+}
+
+var historyRequest=0;
+async function openHistory(){
+  var dialog=document.getElementById('history-dialog');
+  if(!dialog.open)dialog.showModal();
+  var request=++historyRequest;
+  var body=document.getElementById('history-content');
+  document.getElementById('history-back').hidden=true;
+  body.textContent='Loading History…';
+  try{
+    var result=await dbRequest(HISTORY_INDEX);
+    if(request!==historyRequest)return;
+    body.textContent='';
+    var records=Object.entries(result.data||{}).sort(function(a,b){return b[1].savedAt-a[1].savedAt;});
+    if(!records.length)body.textContent='Saved weeks will appear here.';
+    records.forEach(function(record){
+      var button=document.createElement('button');
+      button.className='btn btn-ghost history-entry';
+      button.textContent=record[1].title||'Saved week';
+      if(record[1].sub)button.textContent+=' · '+record[1].sub;
+      button.textContent+=' · '+new Date(record[1].savedAt).toLocaleString('en-US');
+      button.onclick=function(){openSavedWeek(record[0]);};
+      body.appendChild(button);
+    });
+  }catch(e){if(request===historyRequest)body.textContent='Could not load History. Check the connection or permissions.';}
+}
+async function openSavedWeek(key){
+  var request=++historyRequest;
+  var body=document.getElementById('history-content');
+  document.getElementById('history-back').hidden=false;
+  body.textContent='Loading saved week…';
+  try{
+    var result=await dbRequest(HISTORY_URL+'/'+encodeURIComponent(key)+'.json');
+    if(request!==historyRequest)return;
+    if(!result.data||!result.data.state)throw new Error('No snapshot');
+    var state=boardState(result.data.state);
+    body.innerHTML='<p>'+esc(result.data.title||'Saved week')+'</p>'+histOutlineHtml(state);
+    var button=document.createElement('button');
+    button.className='btn btn-ghost';
+    button.textContent='Download full snapshot (JSON)';
+    button.onclick=function(){
+      downloadFile(new Blob([JSON.stringify(result.data.state,null,2)],{type:'application/json'}),'kitchen-history-'+key+'.json');
+    };
+    body.prepend(button);
+  }catch(e){if(request===historyRequest)body.textContent='Could not open this saved week.';}
+}
+
+function histOutlineHtml(st){
+  function nm(id){
+    if(!id)return '<span style="color:var(--yellow);font-weight:500;">open</span>';
+    if(id==='__NA__')return '<span style="color:var(--muted);font-weight:500;">N/A</span>';
+    var s=(st.staff||[]).find(function(x){return x.id===id;});
+    return s?esc(s.name):'<span style="color:var(--muted);font-weight:500;">(removed member)</span>';
+  }
+  function row(lbl,val){
+    return '<div style="display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid rgba(42,59,90,.4);font-size:13px;">'+
+      '<span style="color:var(--muted);">'+esc(lbl)+'</span><span style="font-weight:600;color:var(--white);text-align:right;">'+val+'</span></div>';
+  }
+  var h='';
+  ['bread','cold','hot','bev','lead','clean','grill'].forEach(function(tk){
+    var cfg=TEAM_CFG[tk];
+    var title=cfg?cfg.emoji+' '+cfg.label:'🍗 Hot Foods';
+    var b='';
+    if(tk==='hot'){
+      b+=row('Coordinator',nm(st.assign['hot-coord']));
+      HOT_STATIONS.forEach(function(station){
+        var dish=(st.stationNames||{})[station.key]||'',cook=(st.stationNames||{})[station.key+'-cook']||'';
+        b+='<div style="font-size:11px;font-weight:700;color:var(--gold2);text-transform:uppercase;letter-spacing:.05em;margin:10px 0 2px;">'+
+          esc(station.label)+(dish?' — '+esc(dish):'')+(cook?' (Cook: '+esc(cook)+')':'')+'</div>';
+        station.slots.forEach(function(sl){b+=row(sl.l,nm(st.assign[sl.k]));});
+      });
+    } else {
+      cfg.roles.forEach(function(r){b+=row(r.lbl,nm(st.assign[r.key]));});
+    }
+    ((st.extras||{})[tk]||[]).forEach(function(ex){b+=row((ex.label||'Extra position')+' ★',nm(ex.assignId));});
+    if((st.notes||{})[tk])b+='<div style="font-size:12px;color:var(--text);margin-top:8px;padding:8px;background:var(--bg3);border-radius:6px;">📝 '+esc(st.notes[tk])+'</div>';
+    h+='<div class="card" style="margin-bottom:10px;"><div class="card-title">'+title+'</div>'+b+'</div>';
+  });
+  return h;
 }
 
 function toast(msg){
@@ -2099,7 +2329,8 @@ function handleLockBtn(){
     _pinUnlocked=false;
     _pinEntry='';
     updateLockUI();
-    disableEditing();
+    setEditingState();
+    status();
     toast('🔒 Locked');
   } else {
     openPinModal();
@@ -2146,7 +2377,9 @@ function checkPin(){
     _pinUnlocked=true;
     closePinModal();
     updateLockUI();
-    enableEditing();
+    setEditingState();
+    status();
+    if(pendingEdits()&&!blocked)queueSave();
     toast('🔓 Unlocked — editing enabled');
     // Auto-lock after 15 minutes of inactivity
     resetAutoLock();
@@ -2175,55 +2408,38 @@ function resetAutoLock(){
     if(_pinUnlocked){
       _pinUnlocked=false;
       updateLockUI();
-      disableEditing();
+      setEditingState();
+      status();
       toast('🔒 Auto-locked after 15 minutes');
     }
   },15*60*1000);
 }
 
-function disableEditing(){
-  // Disable all selects and inputs except PIN modal and header fields
-  document.querySelectorAll('.asgn-tbl select, .stbl select, .notes-ta, .done-toggle input, .chk-list input, .ss-input').forEach(function(el){
-    el.disabled=true;
-    el.style.opacity='0.5';
-    el.style.cursor='not-allowed';
-  });
-  document.querySelectorAll('.btn-gold, .btn-danger, .rm-btn').forEach(function(el){
-    if(el.id!=='lock-btn'){el.disabled=true;el.style.opacity='0.4';}
-  });
-}
 
-function enableEditing(){
-  document.querySelectorAll('.asgn-tbl select, .stbl select, .notes-ta, .done-toggle input, .chk-list input, .ss-input').forEach(function(el){
-    el.disabled=false;
-    el.style.opacity='';
-    el.style.cursor='';
-  });
-  document.querySelectorAll('.btn-gold, .btn-danger, .rm-btn').forEach(function(el){
-    el.disabled=false;el.style.opacity='';
-  });
+var snapshotMode=false;
+function canEdit(){return !snapshotMode&&_pinUnlocked&&!!editBase&&!changingBoard;}
+function setEditingState(){
+  var locked=!canEdit();
+  document.querySelectorAll('input,select,textarea,[data-edit],.rm-btn,.btn-danger').forEach(function(el){el.disabled=locked;});
+  document.querySelectorAll('[data-copy]').forEach(function(el){el.disabled=!editBase;});
+  document.getElementById('lock-btn').hidden=snapshotMode;
+  document.getElementById('history-btn').hidden=snapshotMode;
 }
-
-// Intercept all save attempts — block if locked
-var _origSave=null;
-function guardedSave(){
-  if(!_pinUnlocked){
-    toast('🔒 Enter PIN to make changes');
-    openPinModal();
+function init(){
+  var snapshot=document.getElementById('board-snapshot').textContent;
+  if(snapshot){
+    snapshotMode=true;
+    S=boardState(JSON.parse(snapshot));
+    editBase=copy(S);
+    reRenderActive();
+    forceShow();
+    document.getElementById('sync-status').textContent='Saved copy · read only';
     return;
   }
-  resetAutoLock();
-  // Call original save
-  clearTimeout(_saveTimer);
-  _saveTimer=setTimeout(function(){
-    fetch(FB_URL+'.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(S)})
-      .catch(function(e){console.warn('Save error:',e);});
-  },700);
-}
-
-function init(){
-  _pinUnlocked=false;
+  restoreDraft();
+  reRenderActive();
   updateLockUI();
+  status();
   startLiveSync();
 }
 
