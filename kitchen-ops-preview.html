@@ -282,7 +282,7 @@ button:disabled{opacity:.52;cursor:default;}
     </div>
     <div class="header-actions">
       <button class="lock-btn" id="lock-btn" onclick="handleLockBtn()" hidden>Enable edits</button>
-      <button class="btn btn-ghost" id="sign-out" onclick="signOutFromBoard()">Sign out</button>
+      <button class="btn btn-ghost" id="sign-out">Sign out</button>
       <button class="btn btn-gold" data-copy onclick="downloadFilled()">⬇ Save Copy</button>
       <button class="btn btn-ghost" id="history-btn" onclick="openHistory()">History</button>
       <button class="btn btn-ghost" data-edit onclick="clearWeek()">New Week</button>
@@ -291,8 +291,6 @@ button:disabled{opacity:.52;cursor:default;}
   <div class="sync-row">
     <strong style="color:var(--gold2);">Sabbath Board Preview</strong>
     <span>Sample records · edits stay in this tab</span>
-    <button class="btn btn-ghost btn-sm" id="preview-auth" onclick="verifyPreviewSignIn()" hidden>Verify Google sign-in</button>
-    <span id="preview-auth-status" role="status"></span>
   </div>
   <div class="sync-row">
     <span id="member-role"></span>
@@ -536,9 +534,9 @@ button:disabled{opacity:.52;cursor:default;}
     <h1 class="arch">IUIC Kitchen Ops</h1>
     <p id="sign-in-status" role="status">Connecting to Firebase…</p>
     <div class="flex-g">
-      <button class="btn btn-gold" id="google-sign-in" onclick="signInToBoard()" hidden>Sign in with Google</button>
+      <button class="btn btn-gold" id="google-sign-in" hidden>Open board</button>
       <button class="btn btn-ghost" id="check-access" onclick="checkBoardAccess()" hidden>Check access</button>
-      <button class="btn btn-ghost" id="gate-sign-out" onclick="signOutFromBoard()" hidden>Sign out</button>
+      <button class="btn btn-ghost" id="gate-sign-out" hidden>Sign out</button>
     </div>
   </div>
 </main>
@@ -2399,7 +2397,7 @@ async function checkBoardAccess(){
     var previous=memberRole;
     memberRole=role;
     if(!role){
-      showGate('Your Google account is signed in. Ask your Kitchen Ops lead to approve access, then select Check access.');
+      showGate('Your account is signed in. Ask your Kitchen Ops lead to approve access, then select Check access.');
       return;
     }
     if(role==='editor'&&previous!=='editor')restoreDraft();
@@ -2433,47 +2431,7 @@ function authStateChanged(account){
     if(!memberRole)showGate('Checking your Kitchen Ops access…');
     checkBoardAccess();
   }else{
-    showGate('Use your approved Google account to open the Sabbath board.');
-  }
-}
-async function signInToBoard(){
-  if(!firebaseAuth||currentUser)return;
-  var button=document.getElementById('google-sign-in');
-  button.disabled=true;
-  try{
-    var provider=new authApi.GoogleAuthProvider();
-    provider.setCustomParameters({prompt:'select_account'});
-    await authApi.signInWithPopup(firebaseAuth,provider);
-  }catch(error){
-    if(!currentUser)showGate(error.code==='auth/popup-blocked'?
-      'Allow popups for this site and try again.':
-      'Google sign-in did not finish. Select Sign in with Google to try again.');
-  }finally{button.disabled=false;}
-}
-async function signOutFromBoard(){
-  if(!currentUser)return;
-  if(memberRole==='editor')persistDraft();
-  try{await authApi.signOut(firebaseAuth);}
-  catch(error){toast('Could not sign out. Try again.');}
-}
-async function startGoogleAuth(){
-  try{
-    var modules=await Promise.all([
-      import('https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js'),
-      import('https://www.gstatic.com/firebasejs/12.13.0/firebase-auth.js')
-    ]);
-    authApi=modules[1];
-    firebaseAuth=authApi.getAuth(modules[0].initializeApp(firebaseConfig));
-    await authApi.setPersistence(firebaseAuth,authApi.browserSessionPersistence);
-    var button=document.getElementById('preview-auth');
-    button.hidden=false;
-    authApi.onIdTokenChanged(firebaseAuth,function(account){
-      document.getElementById('preview-auth-status').textContent=account?'Google sign-in verified':'';
-      button.hidden=!!account;
-    });
-  }catch(error){
-    firebaseAuth=null;
-    document.getElementById('preview-auth-status').textContent='Google verification is unavailable. The sample board is still available.';
+    showGate('Use your approved account to open the Sabbath board.');
   }
 }
 function handleLockBtn(){
@@ -2511,20 +2469,7 @@ function setEditingState(){
   lock.setAttribute('aria-pressed',String(editsEnabled));
   document.getElementById('history-btn').hidden=snapshotMode;
   document.getElementById('sign-out').hidden=true;
-  if(snapshotMode)document.getElementById('preview-auth').hidden=true;
-}
-async function verifyPreviewSignIn(){
-  if(!firebaseAuth)return;
-  var button=document.getElementById('preview-auth');
-  var label=document.getElementById('preview-auth-status');
-  button.disabled=true;
-  try{
-    var provider=new authApi.GoogleAuthProvider();
-    provider.setCustomParameters({prompt:'select_account'});
-    await authApi.signInWithPopup(firebaseAuth,provider);
-  }catch(error){
-    label.textContent='Google sign-in could not finish. Try again.';
-  }finally{button.disabled=false;}
+
 }
 function init(){
   var snapshot=document.getElementById('board-snapshot').textContent;
@@ -2540,7 +2485,6 @@ function init(){
   reRenderActive();
   startLiveSync();
   authStateChanged({uid:"preview-editor",getIdToken:async function(){return "demo";}});
-  startGoogleAuth();
 }
 
 init();

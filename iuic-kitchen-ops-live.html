@@ -27,7 +27,6 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);font-
 ::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px;}
 
 /* ── LAYOUT ── */
-[hidden]{display:none!important;}
 .app{display:flex;flex-direction:column;height:100vh;}
 header{background:var(--bg2);border-bottom:3px solid var(--gold);padding:0 16px;flex-shrink:0;z-index:100;}
 .header-inner{display:flex;align-items:center;justify-content:space-between;max-width:1400px;margin:0 auto;height:54px;gap:10px;flex-wrap:nowrap;}
@@ -208,6 +207,20 @@ select.av-no{border-color:var(--red)!important;background:var(--red-bg)!importan
 .flex-b{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px;}
 .flex-g{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
 
+/* ── PIN MODAL ── */
+#pin-modal{display:none;position:fixed;inset:0;z-index:600;background:rgba(0,0,0,.8);backdrop-filter:blur(6px);align-items:center;justify-content:center;}
+#pin-modal.show{display:flex;}
+.pin-box{background:var(--card);border:2px solid var(--gold);border-radius:16px;padding:28px 24px;width:300px;max-width:90vw;text-align:center;}
+.pin-title{font-family:'Archivo',sans-serif;font-stretch:75%;font-weight:800;font-size:16px;color:var(--white);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;}
+.pin-sub{font-size:12px;color:var(--muted);margin-bottom:20px;}
+.pin-dots{display:flex;justify-content:center;gap:12px;margin-bottom:20px;}
+.pin-dot{width:14px;height:14px;border-radius:50%;background:var(--border2);transition:background .15s;}
+.pin-dot.filled{background:var(--gold);}
+.pin-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px;}
+.pin-key{background:var(--bg3);border:1px solid var(--border2);border-radius:10px;color:var(--white);font-family:'Archivo',sans-serif;font-stretch:75%;font-weight:700;font-size:20px;padding:14px;cursor:pointer;transition:all .1s;}
+.pin-key:hover{background:var(--card2);border-color:var(--gold);}
+.pin-key.wide{grid-column:span 2;}
+.pin-error{color:var(--red);font-size:12px;font-weight:600;margin-top:-8px;margin-bottom:8px;min-height:16px;}
 .lock-btn{display:flex;align-items:center;gap:5px;background:transparent;border:1px solid var(--border2);border-radius:5px;color:var(--muted);padding:5px 10px;cursor:pointer;font-size:11px;font-weight:700;font-family:'Archivo',sans-serif;font-stretch:75%;text-transform:uppercase;letter-spacing:.06em;transition:all .15s;}
 .lock-btn.unlocked{color:var(--green);border-color:var(--green);}
 .lock-btn:hover{border-color:var(--gold);color:var(--gold2);}
@@ -225,9 +238,6 @@ select.av-no{border-color:var(--red)!important;background:var(--red-bg)!importan
 .bnav-badge.ok{background:var(--green);color:#fff;}
 .bnav-badge.partial{background:var(--yellow);color:#000;}
 
-.sign-in-screen{max-width:460px;margin:12vh auto;padding:0 16px;}
-.sign-in-screen h1{font-size:24px;}
-.sign-in-screen p{margin:12px 0 20px;}
 .sync-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:0 0 7px;font-size:12px;max-width:1400px;margin:0 auto;}
 button:disabled{opacity:.52;cursor:default;}
 #history-dialog{width:min(660px,calc(100% - 28px));max-height:85vh;overflow:auto;padding:16px;border:1px solid var(--border2);border-radius:10px;color:var(--white);background:var(--card);margin:auto;}
@@ -260,7 +270,7 @@ button:disabled{opacity:.52;cursor:default;}
 </style>
 </head>
 <body>
-<div class="app" id="board-app" hidden>
+<div class="app">
 
 <!-- HEADER -->
 <header>
@@ -280,15 +290,13 @@ button:disabled{opacity:.52;cursor:default;}
       </div>
     </div>
     <div class="header-actions">
-      <button class="lock-btn" id="lock-btn" onclick="handleLockBtn()" hidden>Enable edits</button>
-      <button class="btn btn-ghost" id="sign-out" onclick="signOutFromBoard()">Sign out</button>
+      <button class="lock-btn" id="lock-btn" onclick="handleLockBtn()">🔒 Locked</button>
       <button class="btn btn-gold" data-copy onclick="downloadFilled()">⬇ Save Copy</button>
       <button class="btn btn-ghost" id="history-btn" onclick="openHistory()">History</button>
       <button class="btn btn-ghost" data-edit onclick="clearWeek()">New Week</button>
     </div>
   </div>
   <div class="sync-row">
-    <span id="member-role"></span>
     <span id="sync-status" role="status">Connecting to Firebase…</span>
     <span id="draft-actions" hidden>
       <button class="btn btn-ghost btn-sm" id="draft-retry" onclick="retryDraft()">Retry save</button>
@@ -488,7 +496,7 @@ button:disabled{opacity:.52;cursor:default;}
 </div><!-- app -->
 
 <!-- BOTTOM NAV (mobile) -->
-<div class="bottom-nav" id="board-nav" hidden>
+<div class="bottom-nav">
   <div class="bnav-tabs">
     <button class="bnav-btn active" id="bn-dash" onclick="go('pg-dash','nb-dash','bn-dash')"><span class="bi">⚡</span>Dash</button>
     <button class="bnav-btn" id="bn-staff" onclick="go('pg-staff','nb-staff','bn-staff')"><span class="bi">👥</span>Members</button>
@@ -515,6 +523,35 @@ button:disabled{opacity:.52;cursor:default;}
   </div>
 </div>
 
+<!-- PIN MODAL -->
+<div id="pin-modal">
+  <div class="pin-box">
+    <div class="pin-title">🔐 Enter PIN to Edit</div>
+    <div class="pin-sub">Enter your four-digit PIN to edit the schedule.</div>
+    <div class="pin-dots">
+      <div class="pin-dot" id="pd0"></div>
+      <div class="pin-dot" id="pd1"></div>
+      <div class="pin-dot" id="pd2"></div>
+      <div class="pin-dot" id="pd3"></div>
+    </div>
+    <div class="pin-error" id="pin-error" role="status"></div>
+    <div class="pin-pad">
+      <button class="pin-key" onclick="pinKey('1')">1</button>
+      <button class="pin-key" onclick="pinKey('2')">2</button>
+      <button class="pin-key" onclick="pinKey('3')">3</button>
+      <button class="pin-key" onclick="pinKey('4')">4</button>
+      <button class="pin-key" onclick="pinKey('5')">5</button>
+      <button class="pin-key" onclick="pinKey('6')">6</button>
+      <button class="pin-key" onclick="pinKey('7')">7</button>
+      <button class="pin-key" onclick="pinKey('8')">8</button>
+      <button class="pin-key" onclick="pinKey('9')">9</button>
+      <button class="pin-key" onclick="pinKey('back')">⌫</button>
+      <button class="pin-key" onclick="pinKey('0')">0</button>
+      <button class="pin-key" onclick="closePinModal()">✕</button>
+    </div>
+  </div>
+</div>
+
 <dialog id="history-dialog" aria-labelledby="history-title">
   <div class="flex-b">
     <h2 id="history-title">Schedule History</h2>
@@ -524,17 +561,15 @@ button:disabled{opacity:.52;cursor:default;}
   <div id="history-content"></div>
 </dialog>
 
-<main id="sign-in-screen" class="sign-in-screen">
-  <div class="card">
-    <h1 class="arch">IUIC Kitchen Ops</h1>
-    <p id="sign-in-status" role="status">Connecting to Firebase…</p>
-    <div class="flex-g">
-      <button class="btn btn-gold" id="google-sign-in" onclick="signInToBoard()" hidden>Sign in with Google</button>
-      <button class="btn btn-ghost" id="check-access" onclick="checkBoardAccess()" hidden>Check access</button>
-      <button class="btn btn-ghost" id="gate-sign-out" onclick="signOutFromBoard()" hidden>Sign out</button>
-    </div>
-  </div>
-</main>
+<!-- LOADING OVERLAY -->
+<div id="loading-overlay" style="position:fixed;inset:0;background:#0F1A2E;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9999;">
+  <div style="font-family:'Archivo',sans-serif;font-stretch:75%;font-size:18px;font-weight:800;color:#C9A227;letter-spacing:.05em;text-transform:uppercase;margin-bottom:16px;">IUIC Kitchen Ops</div>
+  <div style="width:40px;height:40px;border:3px solid #2A3B5A;border-top-color:#C9A227;border-radius:50%;animation:spin 0.8s linear infinite;"></div>
+  <div id="load-status" style="margin-top:16px;font-size:13px;color:#7A8BAD;">Connecting to Firebase…</div>
+  <div id="load-error" style="margin-top:12px;font-size:12px;color:#E05050;max-width:300px;text-align:center;display:none;"></div>
+  <button onclick="forceShow()" style="margin-top:20px;background:#C9A227;color:#0F1A2E;border:none;border-radius:5px;padding:8px 16px;font-weight:700;font-size:12px;cursor:pointer;">View board</button>
+  <style>@keyframes spin{to{transform:rotate(360deg);}}</style>
+</div>
 
 <script id="board-snapshot" type="application/json"></script>
 <script>
@@ -548,7 +583,6 @@ var TEAM_OPTS = ['Bread','Cold Foods','Hot Foods','Beverage','Leadership Meals',
 // ── ServSafe import data — sourced from Michael's tracking spreadsheet (as of 7/5/2026) ──
 // Only expiration dates are stored on the staff record; status/days-remaining are always
 // computed live so this import never needs to be re-run unless new certifications come in.
-
 
 var TEAM_CFG = {
   bread:{label:'Bread Team',emoji:'🥖',
@@ -686,7 +720,7 @@ var FB_ROOT='https://iuic-gastonia-kitchen-default-rtdb.firebaseio.com';
 var BOARD_URL=FB_ROOT+'/kitchen.json';
 var HISTORY_URL=FB_ROOT+'/kitchen_history';
 var HISTORY_INDEX=FB_ROOT+'/kitchen_history_index.json';
-var DRAFT_KEY='iuic-kitchen-weekly-draft-v2:';
+var DRAFT_KEY='iuic-kitchen-weekly-draft-v1';
 var LISTS=['staff','meals','tasks'];
 var MAPS=['assign','done','notes','chk','fields','extras','stationNames'];
 var serverState=null, editBase=null, saveTimer=null, readRequest=null, readEpoch=0;
@@ -749,16 +783,15 @@ function mergeChanges(base,mine,latest,conflicts,path,keepMine){
 }
 function pendingEdits(){return !!editBase&&!equal(editBase,S);}
 function persistDraft(){
-  if(!currentUser||memberRole!=='editor')return;
   try{
-    if(pendingEdits())sessionStorage.setItem(DRAFT_KEY+currentUser.uid,JSON.stringify({base:editBase,state:S}));
-    else sessionStorage.removeItem(DRAFT_KEY+currentUser.uid);
+    if(pendingEdits())sessionStorage.setItem(DRAFT_KEY,JSON.stringify({base:editBase,state:S}));
+    else sessionStorage.removeItem(DRAFT_KEY);
     draftStored=true;
   }catch(e){draftStored=false;}
 }
 function restoreDraft(){
   try{
-    var draft=JSON.parse(sessionStorage.getItem(DRAFT_KEY+currentUser.uid));
+    var draft=JSON.parse(sessionStorage.getItem(DRAFT_KEY));
     if(draft&&draft.base&&draft.state){
       editBase=boardState(draft.base);
       S=boardState(draft.state);
@@ -770,37 +803,38 @@ function status(){
   var el=document.getElementById('sync-status');
   var dirty=pendingEdits();
   var message=busy||blocked||syncError||
-    (dirty?(editsEnabled?'Changes pending…':'Changes pending · unlock to sync'):
+    (dirty?(_pinUnlocked?'Changes pending…':'Changes pending · unlock to sync'):
       connected?(streamHealthy?'Live · saved on server':'Connected · checking for updates'):
       serverState?'Offline · showing last server copy':'Connecting to Firebase…');
   if(dirty&&!draftStored)message+=' · Keep this tab open';
   if(el.textContent!==message)el.textContent=message;
   el.style.color=blocked||syncError?'var(--yellow)':connected&&!dirty&&!busy?'var(--green)':'var(--text)';
-  var access=document.getElementById('member-role');
-  access.textContent=memberRole==='editor'?'Editor':memberRole==='viewer'?'View only':'';
   var actions=document.getElementById('draft-actions');
-  actions.hidden=!dirty||!!busy||!(blocked||syncError||!editsEnabled);
+  actions.hidden=!dirty||!!busy||!(blocked||syncError||!_pinUnlocked);
   document.getElementById('draft-retry').hidden=blocked===OLD_WEEK;
   document.getElementById('draft-retry').textContent=blocked?'Keep my edits':'Retry save';
 }
 
 async function dbRequest(url,options){
+  var settings=Object.assign({},options);
+  if(settings.pinRequired||(settings.method&&settings.method!=='GET')){
+    var token=await getPinToken();
+    var target=new URL(url);
+    target.searchParams.set('auth',token);
+    url=target.toString();
+  }
+  delete settings.pinRequired;
   var controller=new AbortController();
-  var account=currentUser;
-  if(!account)throw new Error('Sign in to access this board');
-  activeRequests.add(controller);
   var timer=setTimeout(function(){controller.abort();},10000);
   try{
-    var token=await account.getIdToken();
-    if(account!==currentUser||controller.signal.aborted)throw new Error('Session changed');
-    var response=await fetch(databaseUrl(url,token),Object.assign({cache:'no-store',signal:controller.signal},options));
+    var response=await fetch(url,Object.assign({cache:'no-store',signal:controller.signal},settings));
     if(!response.ok){
       var error=new Error('HTTP '+response.status);
       error.status=response.status;
       throw error;
     }
     return {data:await response.json(),etag:response.headers.get('ETag')};
-  }finally{clearTimeout(timer);activeRequests.delete(controller);}
+  }finally{clearTimeout(timer);}
 }
 async function readBoard(revision){
   var snapshot=await dbRequest(BOARD_URL,revision?{headers:{'X-Firebase-ETag':'true'}}:undefined);
@@ -828,7 +862,7 @@ function adoptServerState(){
   refreshDeferred=false;
 }
 function readBoardInBackground(){
-  if(!memberRole||readRequest||busy||document.hidden)return readRequest;
+  if(readRequest||busy||document.hidden)return readRequest;
   var epoch=readEpoch;
   readRequest=readBoard().then(function(snapshot){
     if(epoch!==readEpoch||busy)return;
@@ -836,25 +870,21 @@ function readBoardInBackground(){
     connected=true;
     if(!pendingEdits())syncError='';
     adoptServerState();
-    if(pendingEdits()&&editsEnabled&&!blocked&&retryOnPoll&&!saveTimer)queueSave();
+    if(pendingEdits()&&_pinUnlocked&&!blocked&&retryOnPoll&&!saveTimer)queueSave();
   }).catch(function(error){
     if(epoch!==readEpoch||busy)return;
     connected=false;
-    if(error.status===401||error.status===403){
-      syncError='Firebase denied access';
-      checkBoardAccess();
-      return;
+    if(!pendingEdits()){
+      syncError=error.status===401||error.status===403?'Firebase denied access':
+        error.message==='No server board'?'No schedule found on Firebase':'Connection lost';
     }
-    if(!pendingEdits())syncError=error.message==='No server board'?'No schedule found on Firebase':'Connection lost';
-  });
-  var request=readRequest;
-  request.finally(function(){
-    if(readRequest!==request)return;
+  }).finally(function(){
     readRequest=null;
+    forceShow();
     setEditingState();
     status();
   });
-  return request;
+  return readRequest;
 }
 function scheduleRead(){
   if(readTimer)return;
@@ -864,51 +894,29 @@ function scheduleRead(){
     else readBoardInBackground();
   },150);
 }
-function closeStream(){
-  if(liveStream)liveStream.close();
-  liveStream=null;
-  streamHealthy=false;
-}
-function startLiveStream(token){
-  closeStream();
-  if(typeof EventSource!=='function')return;
-  var stream=new EventSource(databaseUrl(BOARD_URL,token));
-  liveStream=stream;
-  // Reading a fresh snapshot handles both full and partial Firebase events.
-  function refresh(){
-    if(stream!==liveStream)return;
-    streamHealthy=true;
-    scheduleRead();
-  }
-  function connectionLost(){
-    if(stream!==liveStream)return;
-    streamHealthy=false;
-    status();
-    scheduleRead();
-  }
-  stream.addEventListener('put',refresh);
-  stream.addEventListener('patch',refresh);
-  stream.addEventListener('cancel',connectionLost);
-  stream.addEventListener('auth_revoked',connectionLost);
-  stream.onerror=connectionLost;
-}
 function startLiveSync(){
+  readBoardInBackground();
+  if(typeof EventSource==='function'){
+    var stream=new EventSource(BOARD_URL);
+    // Read the latest server snapshot after a Firebase event regardless of the
+    // path it modified. This also handles child updates from other clients.
+    stream.addEventListener('put',function(){streamHealthy=true;scheduleRead();});
+    stream.addEventListener('patch',function(){streamHealthy=true;scheduleRead();});
+    function streamLost(){streamHealthy=false;status();scheduleRead();}
+    stream.addEventListener('cancel',streamLost);
+    stream.addEventListener('auth_revoked',streamLost);
+    stream.onerror=streamLost;
+  }
   setInterval(readBoardInBackground,8000);
-  window.addEventListener('online',function(){
-    retryOnPoll=true;
-    if(currentUser&&!memberRole)checkBoardAccess();
-    else readBoardInBackground();
-  });
+  window.addEventListener('online',function(){retryOnPoll=true;readBoardInBackground();});
   window.addEventListener('offline',function(){connected=false;streamHealthy=false;status();});
-  document.addEventListener('visibilitychange',function(){
-    if(document.hidden)return;
-    if(currentUser)checkBoardAccess();
-  });
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)readBoardInBackground();});
   document.addEventListener('focusout',function(){setTimeout(adoptServerState,0);});
   window.addEventListener('beforeunload',function(event){
     if(pendingEdits()||busy){event.preventDefault();event.returnValue='';}
   });
 }
+function forceShow(){document.getElementById('loading-overlay').style.display='none';}
 function queueSave(){
   clearTimeout(saveTimer);
   saveTimer=setTimeout(function(){saveTimer=null;flushSave();},500);
@@ -930,7 +938,6 @@ function save(){
 }
 var OLD_WEEK='A new week started on another device · previous week edits are still in this tab';
 async function flushSave(keepMine){
-  var actor=currentUser;
   clearTimeout(saveTimer);saveTimer=null;
   if(!pendingEdits())return true;
   if(busy||!canEdit()||(blocked&&!keepMine)||blocked===OLD_WEEK)return false;
@@ -941,7 +948,6 @@ async function flushSave(keepMine){
   try{
     for(var attempt=0;attempt<3;attempt++){
       var snapshot=await readBoard(true);
-      if(actor!==currentUser||memberRole!=='editor')return false;
       var latest=boardState(snapshot.data);
       if(latest.weekId!==editBase.weekId){
         blocked=OLD_WEEK;
@@ -957,7 +963,6 @@ async function flushSave(keepMine){
       removeMissingWorkers(merged,latest.staff.concat(editBase.staff));
       try{
         var saved=equal(merged,latest)?{data:snapshot.data}:await conditionalSave(snapshot,merged);
-        if(actor!==currentUser||memberRole!=='editor')return false;
         readEpoch++;
         serverState=boardState(saved.data);
         if(equal(S,mine)){
@@ -974,7 +979,7 @@ async function flushSave(keepMine){
         persistDraft();
         if(hasFocusedEditor())refreshDeferred=true;
         else reRenderActive();
-        if(pendingEdits()&&editsEnabled)queueSave();
+        if(pendingEdits()&&_pinUnlocked)queueSave();
         return !pendingEdits();
       }catch(error){
         if(error.status!==412)throw error;
@@ -983,33 +988,28 @@ async function flushSave(keepMine){
     syncError='Board is busy · changes are still pending';
     return false;
   }catch(error){
-    if(actor!==currentUser||memberRole!=='editor')return false;
     retryOnPoll=!error.status||error.status>=500;
     syncError=error.status===401||error.status===403?'Firebase rejected the save · changes still pending':
       'Save failed · changes still pending';
     return false;
   }finally{
-    if(actor===currentUser){
-      busy='';
-      setEditingState();
-      status();
-    }
+    busy='';
+    setEditingState();
+    status();
   }
 }
 function retryDraft(){
-  if(!editsEnabled){handleLockBtn();return;}
+  if(!_pinUnlocked){openPinModal();return;}
   flushSave(!!blocked);
 }
 async function discardDraft(){
-  if(memberRole!=='editor'||!pendingEdits()||busy||!confirm('Discard the changes pending in this tab and reload the server copy?'))return;
-  var actor=currentUser;
+  if(!pendingEdits()||busy||!confirm('Discard the changes pending in this tab and reload the server copy?'))return;
   changingBoard=true;
   busy='Reloading the server copy…';
   setEditingState();
   status();
   try{
     var snapshot=await readBoard();
-    if(actor!==currentUser||memberRole!=='editor')return;
     readEpoch++;
     serverState=boardState(snapshot.data);
     S=copy(serverState);
@@ -1018,11 +1018,8 @@ async function discardDraft(){
     blocked=syncError='';
     persistDraft();
     reRenderActive();
-  }catch(e){
-    if(actor===currentUser)toast('Could not reload the server copy. Your pending changes are still here.');
-  }finally{
-    if(actor===currentUser){changingBoard=false;busy='';setEditingState();status();}
-  }
+  }catch(e){toast('Could not reload the server copy. Your pending changes are still here.');}
+  finally{changingBoard=false;busy='';setEditingState();status();}
 }
 
 function reRenderActive(){
@@ -1182,15 +1179,14 @@ function ssNamesMatch(a,b){
 
 async function importServSafeData(){
   if(!canEdit())return;
-  var actor=currentUser;
   var result;
-  try{result=await dbRequest(FB_ROOT+'/kitchen_servsafe_import.json');}
-  catch(e){if(actor===currentUser)toast('Could not load the ServSafe import list.');return;}
-  if(actor!==currentUser||!canEdit())return;
+  try{result=await dbRequest(FB_ROOT+'/kitchen_servsafe_import.json',{pinRequired:true});}
+  catch(error){toast('Could not load the ServSafe import list.');return;}
+  if(!canEdit())return;
   var records=rows(result.data).filter(function(record){
     return typeof record.name==='string'&&parseLocalDate(record.expiry);
   });
-  if(!records.length){toast('No ServSafe import file has been loaded. Enter dates in Team Members.');return;}
+  if(!records.length){toast('No ServSafe import records found.');return;}
   var fill=[], unmatched=[];
   records.forEach(function(record){
     var matches=S.staff.filter(function(member){return ssNamesMatch(member.name,record.name);});
@@ -1990,7 +1986,7 @@ function renderSummary(){
 // SAVE COPY / CLEAR WEEK
 // ══════════════════════════════════════════════════════════
 function downloadFilled(){
-  if(!editBase||(!snapshotMode&&!memberRole))return;
+  if(!editBase)return;
   var dateVal=S.fields['hdr-date']||'';
   var name='iuic-kitchen-ops'+(dateVal?'-'+dateVal.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''):'');
   var clone=document.documentElement.cloneNode(true);
@@ -2052,28 +2048,25 @@ function archiveWeek(snapshot,key){
 var changingBoard=false;
 async function clearWeek(){
   if(!canEdit()||busy)return;
-  var actor=currentUser;
   var previous=S.fields['hdr-date']||'';
   var weekId=S.weekId||'';
   var nextDate;
   try{nextDate=nextSabbathDate(previous);}
   catch(e){toast(e.message);return;}
   if(!confirm('Start the week for '+nextDate+'? The current schedule will be saved to History. The roster and ServSafe dates will carry forward.'))return;
-  if(!await flushSave()||actor!==currentUser||!canEdit())return;
+  if(!await flushSave()||!canEdit())return;
   changingBoard=true;
   busy='Archiving the current week…';
   setEditingState();
   status();
   try{
     var snapshot=await readBoard(true);
-    if(actor!==currentUser||memberRole!=='editor')return;
     var latest=boardState(snapshot.data);
     if(latest.weekId!==weekId||(latest.fields['hdr-date']||'')!==previous){
       throw new Error('The Sabbath date changed on another device. Review the board and try again.');
     }
     var key=new Date().toISOString().replace(/[:.]/g,'-')+'-'+uid();
     await archiveWeek(snapshot,key);
-    if(actor!==currentUser||memberRole!=='editor')return;
     var next=boardState({});
     next.weekId=key;
     next.staff=latest.staff.map(function(member){return Object.assign({},member,{avail:'yes'});});
@@ -2082,7 +2075,6 @@ async function clearWeek(){
     busy='Saving the new week…';
     status();
     var saved=await conditionalSave(snapshot,next);
-    if(actor!==currentUser||memberRole!=='editor')return;
     readEpoch++;
     serverState=boardState(saved.data);
     S=copy(serverState);
@@ -2094,25 +2086,21 @@ async function clearWeek(){
     reRenderActive();
     toast('New week saved · '+nextDate);
   }catch(error){
-    if(actor!==currentUser)return;
     syncError=error.status===412?'The board changed during rollover · review it and try again':
       error.status===401||error.status===403?'Firebase denied the rollover · check History before retrying':
       'Rollover could not be confirmed · check the Sabbath date and History before retrying';
     toast(error.message.indexOf('The Sabbath date changed')===0?error.message:syncError);
   }finally{
-    if(actor===currentUser){
-      changingBoard=false;
-      busy='';
-      setEditingState();
-      status();
-      readBoardInBackground();
-    }
+    changingBoard=false;
+    busy='';
+    setEditingState();
+    status();
+    readBoardInBackground();
   }
 }
 
 var historyRequest=0;
 async function openHistory(){
-  if(!memberRole)return;
   var dialog=document.getElementById('history-dialog');
   if(!dialog.open)dialog.showModal();
   var request=++historyRequest;
@@ -2137,7 +2125,6 @@ async function openHistory(){
   }catch(e){if(request===historyRequest)body.textContent='Could not load History. Check the connection or permissions.';}
 }
 async function openSavedWeek(key){
-  if(!memberRole)return;
   var request=++historyRequest;
   var body=document.getElementById('history-content');
   document.getElementById('history-back').hidden=false;
@@ -2300,192 +2287,164 @@ function closeWorkerModal(){
   document.body.style.overflow='';
 }
 // ══════════════════════════════════════════════════════════
-// Google sign-in identifies the user. Firebase Database rules enforce their role.
-var firebaseConfig={
-  apiKey:'AIzaSyD45dhn-sW0--RSoeD86zP1e3lw8gzQtx8',
-  authDomain:'iuic-gastonia-kitchen.firebaseapp.com',
-  databaseURL:FB_ROOT,
-  projectId:'iuic-gastonia-kitchen',
-  appId:'1:647581509184:web:7b3bde142f5003bcf7a1a5'
-};
-var authApi=null, firebaseAuth=null, currentUser=null, memberRole='';
-var activeRequests=new Set(), accessRequest=0, liveStream=null, streamToken='';
-var editsEnabled=false, editLockTimer=null, snapshotMode=false;
+// PIN SYSTEM
+// ══════════════════════════════════════════════════════════
+var PIN_SERVICE_EMAIL="sabbath-board-pin@iuic-gastonia-kitchen.firebaseapp.com";
+var AUTH_WEB_KEY="AIzaSyD45dhn-sW0--RSoeD86zP1e3lw8gzQtx8";
+var pinSession=null, verifyingPin=false, pinAttempt=0;
+var _pinUnlocked=false;
+var _pinEntry='';
+var _pinTimeout=null;
 
-function databaseUrl(url,token){
-  var target=new URL(url);
-  target.searchParams.set('auth',token);
-  return target.toString();
-}
-
-function showGate(message){
-  document.getElementById('board-app').hidden=true;
-  document.getElementById('board-nav').hidden=true;
-  document.getElementById('sign-in-screen').hidden=false;
-  document.getElementById('sign-in-status').textContent=message;
-  document.getElementById('google-sign-in').hidden=!firebaseAuth||!!currentUser;
-  document.getElementById('check-access').hidden=!currentUser;
-  document.getElementById('gate-sign-out').hidden=!currentUser;
-}
-function showBoard(){
-  document.getElementById('sign-in-screen').hidden=true;
-  document.getElementById('board-app').hidden=false;
-  document.getElementById('board-nav').hidden=false;
-  setEditingState();
-}
-function clearBoardSession(){
-  activeRequests.forEach(function(controller){controller.abort();});
-  activeRequests.clear();
-  closeStream();
-  streamToken='';
-  historyRequest++;
-  readEpoch++;
-  readRequest=null;
-  clearTimeout(readTimer);readTimer=null;
-  clearTimeout(saveTimer);saveTimer=null;
-  clearTimeout(editLockTimer);
-  editsEnabled=false;
-  changingBoard=false;
-  connected=false;
-  refreshDeferred=false;
-  busy=blocked=syncError='';
-  retryOnPoll=true;
-  serverState=editBase=null;
-  S=boardState({});
-  document.getElementById('history-dialog').close();
-  document.getElementById('history-content').replaceChildren();
-  closeWorkerModal();
-  ['staff-tbody','sum-teams','sum-unassigned','sum-servsafe','sum-staff',
-    'team-bread','team-cold','team-hot','team-bev','team-lead','team-clean','team-grill',
-    'pre-task-list','modal-list','modal-title'].forEach(function(id){
-    var container=document.getElementById(id);
-    if(container)container.replaceChildren();
-  });
-  if(document.activeElement instanceof HTMLElement)document.activeElement.blur();
-  go('pg-dash','nb-dash','bn-dash');
-  reRenderActive();
-}
-async function checkBoardAccess(){
-  var account=currentUser;
-  if(!account)return;
-  var request=++accessRequest;
+function isUnlocked(){return _pinUnlocked;}
+async function pinAuthRequest(url,body,contentType){
+  var controller=new AbortController();
+  var timer=setTimeout(function(){controller.abort();},10000);
   try{
-    var result=await dbRequest(FB_ROOT+'/kitchen_access/'+encodeURIComponent(account.uid)+'.json');
-    if(request!==accessRequest||account!==currentUser)return;
-    var role=result.data==='editor'||result.data==='viewer'?result.data:'';
-    var token=role?await account.getIdToken():'';
-    if(request!==accessRequest||account!==currentUser)return;
-    if(role!==memberRole)clearBoardSession();
-    var previous=memberRole;
-    memberRole=role;
-    if(!role){
-      showGate('Your Google account is signed in. Ask your Kitchen Ops lead to approve access, then select Check access.');
-      return;
-    }
-    if(role==='editor'&&previous!=='editor')restoreDraft();
-    if(streamToken!==token){
-      streamToken=token;
-      startLiveStream(token);
-    }
-    if(role!==previous){
-      reRenderActive();
-      showBoard();
-    }
-    status();
-    readBoardInBackground();
-  }catch(error){
-    if(request!==accessRequest||account!==currentUser)return;
-    if(error.status===401||error.status===403){
-      memberRole='';
-      clearBoardSession();
-    }
-    if(!memberRole)showGate('Could not check account access. Select Check access to try again.');
+    var reply=await fetch(url,{method:'POST',headers:{'Content-Type':contentType},body:body,signal:controller.signal});
+    var result=await reply.json();
+    if(!reply.ok)throw new Error(result.error?.message||'PIN service unavailable');
+    return result;
+  }finally{clearTimeout(timer);}
+}
+async function getPinToken(){
+  var session=pinSession;
+  if(!session)throw new Error('Unlock with the edit PIN to make changes.');
+  if(Date.now()<session.expiresAt)return session.token;
+  if(!session.refreshing){
+    session.refreshing=pinAuthRequest('https://securetoken.googleapis.com/v1/token?key='+AUTH_WEB_KEY,
+      new URLSearchParams({grant_type:'refresh_token',refresh_token:session.refresh}),
+      'application/x-www-form-urlencoded').then(function(result){
+      session.token=result.id_token;
+      session.refresh=result.refresh_token;
+      session.expiresAt=Date.now()+Number(result.expires_in)*1000-30000;
+    }).finally(function(){session.refreshing=null;});
   }
+  await session.refreshing;
+  if(pinSession!==session)throw new Error('The board is locked.');
+  return session.token;
 }
-function authStateChanged(account){
-  if(currentUser!==account){
-    if(memberRole==='editor')persistDraft();
-    memberRole='';
-    clearBoardSession();
-    currentUser=account;
-  }
-  if(account){
-    if(!memberRole)showGate('Checking your Kitchen Ops access…');
-    checkBoardAccess();
-  }else{
-    showGate('Use your approved Google account to open the Sabbath board.');
-  }
-}
-async function signInToBoard(){
-  if(!firebaseAuth||currentUser)return;
-  var button=document.getElementById('google-sign-in');
-  button.disabled=true;
-  try{
-    var provider=new authApi.GoogleAuthProvider();
-    provider.setCustomParameters({prompt:'select_account'});
-    await authApi.signInWithPopup(firebaseAuth,provider);
-  }catch(error){
-    if(!currentUser)showGate(error.code==='auth/popup-blocked'?
-      'Allow popups for this site and try again.':
-      'Google sign-in did not finish. Select Sign in with Google to try again.');
-  }finally{button.disabled=false;}
-}
-async function signOutFromBoard(){
-  if(!currentUser)return;
-  if(memberRole==='editor')persistDraft();
-  try{await authApi.signOut(firebaseAuth);}
-  catch(error){toast('Could not sign out. Try again.');}
-}
-async function startGoogleAuth(){
-  try{
-    var modules=await Promise.all([
-      import('https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js'),
-      import('https://www.gstatic.com/firebasejs/12.13.0/firebase-auth.js')
-    ]);
-    authApi=modules[1];
-    firebaseAuth=authApi.getAuth(modules[0].initializeApp(firebaseConfig));
-    await authApi.setPersistence(firebaseAuth,authApi.browserSessionPersistence);
-    authApi.onIdTokenChanged(firebaseAuth,authStateChanged);
-  }catch(error){
-    firebaseAuth=null;
-    showGate('Could not start Google sign-in. Check the connection and reload this page.');
-  }
-}
-function handleLockBtn(){
-  if(snapshotMode||memberRole!=='editor')return;
-  editsEnabled=!editsEnabled;
+function lockPin(){
+  pinSession=null;
+  _pinUnlocked=false;
+  _pinEntry='';
+  updateLockUI();
   setEditingState();
   status();
-  if(editsEnabled){
-    resetAutoLock();
-    if(pendingEdits()&&!blocked)queueSave();
+}
+
+function handleLockBtn(){
+  if(_pinUnlocked){
+    lockPin();
+    toast('🔒 Locked');
+  } else {
+    openPinModal();
   }
 }
-function resetAutoLock(){
-  clearTimeout(editLockTimer);
-  editLockTimer=setTimeout(function(){
-    if(!editsEnabled)return;
-    editsEnabled=false;
+
+function openPinModal(){
+  pinAttempt++;
+  verifyingPin=false;
+  _pinEntry='';
+  updatePinDots();
+  document.getElementById('pin-error').textContent='';
+  document.getElementById('pin-modal').classList.add('show');
+}
+
+function closePinModal(){
+  pinAttempt++;
+  verifyingPin=false;
+  document.getElementById('pin-modal').classList.remove('show');
+  _pinEntry='';
+  updatePinDots();
+}
+
+function pinKey(k){
+  if(verifyingPin)return;
+  if(k==='back'){
+    _pinEntry=_pinEntry.slice(0,-1);
+    updatePinDots();
+    document.getElementById('pin-error').textContent='';
+    return;
+  }
+  if(_pinEntry.length>=4) return;
+  _pinEntry+=k;
+  updatePinDots();
+  if(_pinEntry.length===4){
+    setTimeout(function(){checkPin();},120);
+  }
+}
+
+function updatePinDots(){
+  for(var i=0;i<4;i++){
+    var d=document.getElementById('pd'+i);
+    if(d) d.className='pin-dot'+(i<_pinEntry.length?' filled':'');
+  }
+}
+
+async function checkPin(){
+  if(_pinEntry.length!==4||verifyingPin)return;
+  var entry=_pinEntry;
+  var attempt=++pinAttempt;
+  verifyingPin=true;
+  document.getElementById('pin-error').textContent='Checking PIN…';
+  _pinEntry='';
+  updatePinDots();
+  try{
+    var buffer=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('iuic-gastonia-kitchen:sabbath-board-pin:v1:'+entry));
+    var password=Array.from(new Uint8Array(buffer),function(byte){return byte.toString(16).padStart(2,'0');}).join('');
+    var result=await pinAuthRequest('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+AUTH_WEB_KEY,
+      JSON.stringify({email:PIN_SERVICE_EMAIL,password:password,returnSecureToken:true}),'application/json');
+    if(attempt!==pinAttempt)return;
+    pinSession={token:result.idToken,refresh:result.refreshToken,expiresAt:Date.now()+Number(result.expiresIn)*1000-30000,refreshing:null};
+    _pinUnlocked=true;
+    closePinModal();
+    updateLockUI();
     setEditingState();
     status();
-    toast('Edits locked after 15 minutes');
+    if(pendingEdits()&&!blocked)queueSave();
+    toast('🔓 Unlocked — editing enabled');
+    resetAutoLock();
+  }catch(error){
+    if(attempt!==pinAttempt)return;
+    verifyingPin=false;
+    document.getElementById('pin-error').textContent=/INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD/.test(error.message)?
+      'Incorrect PIN — try again':/TOO_MANY_ATTEMPTS_TRY_LATER/.test(error.message)?
+      'Too many tries. Wait a few minutes, then try again.':'Could not check the PIN. Try again.';
+  }
+}
+
+function updateLockUI(){
+  var btn=document.getElementById('lock-btn');
+  if(!btn) return;
+  if(_pinUnlocked){
+    btn.textContent='🔓 Unlocked';
+    btn.className='lock-btn unlocked';
+  } else {
+    btn.textContent='🔒 Locked';
+    btn.className='lock-btn';
+  }
+}
+
+function resetAutoLock(){
+  clearTimeout(_pinTimeout);
+  _pinTimeout=setTimeout(function(){
+    if(_pinUnlocked){
+      lockPin();
+      toast('🔒 Auto-locked after 15 minutes');
+    }
   },15*60*1000);
 }
-function canEdit(){
-  return !snapshotMode&&memberRole==='editor'&&editsEnabled&&!!editBase&&!changingBoard;
-}
+
+
+var snapshotMode=false;
+function canEdit(){return !snapshotMode&&_pinUnlocked&&!!editBase&&!changingBoard;}
 function setEditingState(){
-  document.querySelectorAll('input,select,textarea,[data-edit],.rm-btn,.btn-danger').forEach(function(el){
-    el.disabled=!canEdit();
-  });
+  var locked=!canEdit();
+  document.querySelectorAll('input,select,textarea,[data-edit],.rm-btn,.btn-danger').forEach(function(el){el.disabled=locked;});
   document.querySelectorAll('[data-copy]').forEach(function(el){el.disabled=!editBase;});
-  var lock=document.getElementById('lock-btn');
-  lock.hidden=snapshotMode||memberRole!=='editor';
-  lock.textContent=editsEnabled?'Lock edits':'Enable edits';
-  lock.classList.toggle('unlocked',editsEnabled);
-  lock.setAttribute('aria-pressed',String(editsEnabled));
+  document.getElementById('lock-btn').hidden=snapshotMode;
   document.getElementById('history-btn').hidden=snapshotMode;
-  document.getElementById('sign-out').hidden=snapshotMode;
 }
 function init(){
   var snapshot=document.getElementById('board-snapshot').textContent;
@@ -2494,13 +2453,15 @@ function init(){
     S=boardState(JSON.parse(snapshot));
     editBase=copy(S);
     reRenderActive();
-    showBoard();
+    forceShow();
     document.getElementById('sync-status').textContent='Saved copy · read only';
     return;
   }
+  restoreDraft();
   reRenderActive();
+  updateLockUI();
+  status();
   startLiveSync();
-  startGoogleAuth();
 }
 
 init();

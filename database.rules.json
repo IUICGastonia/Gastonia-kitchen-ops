@@ -1,30 +1,25 @@
 {
   "rules": {
     "kitchen": {
-      ".read": "auth != null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && (root.child('kitchen_access').child(auth.uid).val() === 'editor' || root.child('kitchen_access').child(auth.uid).val() === 'viewer')",
-      ".write": "auth != null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('kitchen_access').child(auth.uid).val() === 'editor' && newData.exists()"
-    },
-    "kitchen_access": {
-      "$uid": {
-        ".read": "auth != null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $uid"
-      }
+      ".read": true,
+      ".write": "auth != null && auth.uid === 'KjbaepWk11Rd64Dy2ppsobR1kj43' && auth.token.firebase.sign_in_provider === 'password' && newData.exists()"
     },
     "kitchen_history": {
-      ".read": "auth != null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && (root.child('kitchen_access').child(auth.uid).val() === 'editor' || root.child('kitchen_access').child(auth.uid).val() === 'viewer')",
+      ".read": true,
       "$entry": {
-        ".write": "auth != null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('kitchen_access').child(auth.uid).val() === 'editor' && !data.exists() && newData.exists()",
+        ".write": "auth != null && auth.uid === 'KjbaepWk11Rd64Dy2ppsobR1kj43' && auth.token.firebase.sign_in_provider === 'password' && !data.exists() && newData.exists()",
         ".validate": "newData.hasChildren(['savedAt', 'reason', 'title']) && newData.child('savedAt').isNumber() && newData.child('reason').val() === 'new-week' && newData.child('title').isString() && newData.hasChild('state')"
       }
     },
     "kitchen_history_index": {
-      ".read": "auth != null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && (root.child('kitchen_access').child(auth.uid).val() === 'editor' || root.child('kitchen_access').child(auth.uid).val() === 'viewer')",
+      ".read": true,
       "$entry": {
-        ".write": "auth != null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('kitchen_access').child(auth.uid).val() === 'editor' && !data.exists() && newData.exists()",
+        ".write": "auth != null && auth.uid === 'KjbaepWk11Rd64Dy2ppsobR1kj43' && auth.token.firebase.sign_in_provider === 'password' && !data.exists() && newData.exists()",
         ".validate": "newData.hasChildren(['savedAt', 'reason', 'title']) && newData.child('savedAt').isNumber() && newData.child('reason').val() === 'new-week' && newData.child('title').isString()"
       }
     },
     "kitchen_servsafe_import": {
-      ".read": "auth != null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('kitchen_access').child(auth.uid).val() === 'editor'"
+      ".read": "auth != null && auth.uid === 'KjbaepWk11Rd64Dy2ppsobR1kj43' && auth.token.firebase.sign_in_provider === 'password'"
     },
     "feast": {
       ".read": true,
